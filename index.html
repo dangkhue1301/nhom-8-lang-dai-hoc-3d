@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Làng Đại Học 3D · Phố Sinh Viên (Nhóm 8)</title>
-  <meta name="description" content="Game mô phỏng 3D đời sống sinh viên Việt Nam qua 3 thời kỳ kinh tế: Bao cấp → Thị trường thả nổi → KTTT Định hướng XHCN (Chương 5, tiết 21–22).">
+  <title>Làng Đại Học 3D · KTTT Định hướng XHCN (Chương 5 · Mục I)</title>
+  <meta name="description" content="Mô phỏng 3D Kinh tế thị trường định hướng XHCN ở Việt Nam (Chương 5 · Mục I: 5.1.1 Khái niệm, 5.1.2 Tính tất yếu khách quan, 5.1.3 Năm đặc trưng) qua đời sống Làng Đại Học.">
   <meta name="theme-color" content="#bae6fd">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
@@ -87,6 +87,13 @@
         <strong id="s2-wave-title" class="wave-title">Thị trường vừa mở cửa — quán xá mọc lên rất nhanh!</strong>
         <p id="s2-wave-detail" class="wave-detail">Chạm vào các khu nhà để xem có can thiệp được không.</p>
       </div>
+      <div id="s2-auto-wrap" class="s2-auto-wrap">
+        <div class="s2-auto-head">
+          <span id="s2-auto-status">⏳ Thị trường tự biến động sau 11s (Nhà nước không can thiệp)</span>
+          <button type="button" id="btn-s2-pause" class="s2-pause-chip">⏸ Tạm dừng</button>
+        </div>
+        <div class="s2-auto-track"><div id="s2-auto-fill" class="s2-auto-fill"></div></div>
+      </div>
       <div class="dock-btn-row">
         <button type="button" id="btn-s2-next" class="btn-solid btn-outline">
           ⏭ Xem diễn biến tiếp
@@ -129,8 +136,8 @@
   <div id="intro-overlay" class="center-backdrop" role="dialog" aria-modal="true" aria-labelledby="intro-title">
     <div class="glass-modal intro-card">
       <div class="pill-group">
-        <span class="badge-pill badge-emerald">NHÓM 8 · CHƯƠNG 5, TIẾT 21–22</span>
-        <span class="badge-pill badge-sky">MÔ HÌNH 3D THỰC TẾ</span>
+        <span class="badge-pill badge-emerald">KINH TẾ CHÍNH TRỊ MÁC – LÊNIN</span>
+        <span class="badge-pill badge-sky">CHƯƠNG 5 · MỤC I (5.1.1 – 5.1.3)</span>
       </div>
       <h1 id="intro-title" class="modal-h1">LÀNG ĐẠI HỌC 3D</h1>
       <p class="modal-sub">Phố Sinh Viên · Trải nghiệm 3 Thời Kỳ Kinh Tế</p>
@@ -232,8 +239,8 @@
     <div class="glass-modal review-card">
       <div class="review-head">
         <div>
-          <span class="badge-pill badge-sky">CHƯƠNG 5 · TIẾT 21–22</span>
-          <h2 id="review-title" class="modal-h2">Tổng hợp Lý thuyết &amp; Phản biện</h2>
+          <span class="badge-pill badge-sky">CHƯƠNG 5 · MỤC I (5.1.1 – 5.1.3)</span>
+          <h2 id="review-title" class="modal-h2">Tổng hợp Lý thuyết &amp; Thảo luận Chương 5</h2>
         </div>
         <button type="button" id="btn-close-review" class="glass-icon-btn" aria-label="Đóng bảng ôn nhanh">✕</button>
       </div>

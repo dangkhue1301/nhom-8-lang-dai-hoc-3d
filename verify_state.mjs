@@ -36,12 +36,22 @@ assert.ok(STAGES[1] && STAGES[2] && STAGES[3], 'Should define 3 stages');
   console.log('Stage 1 verified:', { served: g.servedCount, queue: g.queueCount, metrics: g.metrics });
 }
 
-// 2. Test Stage 2 (Thị trường thả nổi): wave progression & locked interventions
+// 2. Test Stage 2 (Thị trường thả nổi): gentler 11s wave pace, pause toggle & locked interventions
 {
   const g = new CampusGameState();
   g.initStage(2);
-  for (let i = 0; i < 200; i += 1) {
-    g.stepStage2(0.1); // advances through phases over 20s
+  for (let i = 0; i < 60; i += 1) {
+    g.stepStage2(0.1); // 6s: still in wave 0 under gentler 11s/wave cadence
+  }
+  assert.equal(g.stage2Phase, 0, 'Stage 2 should stay in wave 0 at 6s under 11s interval');
+  assert.equal(g.toggleStage2Pause(), true, 'Pause toggle should pause Stage 2 auto-drift');
+  for (let i = 0; i < 150; i += 1) {
+    g.stepStage2(0.1); // 15s paused -> phase must not change!
+  }
+  assert.equal(g.stage2Phase, 0, 'Stage 2 must not auto-advance while paused');
+  assert.equal(g.toggleStage2Pause(), false, 'Pause toggle should resume Stage 2 auto-drift');
+  for (let i = 0; i < 350; i += 1) {
+    g.stepStage2(0.1); // 35s unpaused -> advances cleanly through all 3 waves
   }
   assert.equal(g.stage2Phase, 3, 'Stage 2 should reach phase 3');
   assert.ok(g.metrics.economy >= 80, `Stage 2 economy expected >= 80, got ${g.metrics.economy}`);

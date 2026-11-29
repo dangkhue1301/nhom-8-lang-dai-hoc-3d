@@ -77,7 +77,7 @@ body {
   border: 2px solid #ffffff;
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
   opacity: 0;
-  animation: fxFloatRise 1.65s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+  animation: fxFloatRise 3.2s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
 }
 
 .fx-gain {
@@ -116,19 +116,23 @@ body {
 @keyframes fxFloatRise {
   0% {
     opacity: 0;
-    transform: translate(-50%, -15%) scale(0.68);
+    transform: translate(-50%, -10%) scale(0.72);
   }
-  16% {
+  12% {
     opacity: 1;
-    transform: translate(-50%, -65%) scale(1.06);
+    transform: translate(-50%, -62%) scale(1.05);
   }
-  30% {
+  24% {
     opacity: 1;
-    transform: translate(-50%, -95%) scale(1);
+    transform: translate(-50%, -82%) scale(1);
+  }
+  76% {
+    opacity: 1;
+    transform: translate(-50%, -135%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -215%) scale(0.96);
+    transform: translate(-50%, -185%) scale(0.97);
   }
 }
 
@@ -371,13 +375,13 @@ body {
 }
 
 .m-delta.delta-pop {
-  animation: deltaBadgeFade 1.55s ease forwards;
+  animation: deltaBadgeFade 2.8s ease forwards;
 }
 
 @keyframes deltaBadgeFade {
   0% { opacity: 0; transform: translateY(4px) scale(0.8); }
-  15% { opacity: 1; transform: translateY(0) scale(1.05); }
-  78% { opacity: 1; transform: translateY(0) scale(1); }
+  10% { opacity: 1; transform: translateY(0) scale(1.06); }
+  80% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-4px) scale(0.95); }
 }
 
@@ -404,7 +408,8 @@ body {
   line-height: 1.54;
   text-align: center;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.36);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .insight-toast.toast-pop {
@@ -1340,6 +1345,79 @@ mark.hl {
 .rev-sec li strong {
   color: var(--ink);
   font-weight: 800;
+}
+
+.s2-auto-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+}
+
+.s2-auto-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #881337;
+}
+
+.s2-pause-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #fb7185;
+  background: #ffffff;
+  color: #9f1239;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.s2-pause-chip:hover {
+  background: #ffe4e6;
+}
+
+.s2-auto-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #ffe4e6;
+  overflow: hidden;
+}
+
+.s2-auto-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #e11d48);
+  transition: width 0.15s linear;
+}
+
+.rev-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #f0f9ff;
+  border: 1.5px solid #7dd3fc;
+  color: #0369a1;
+  font-size: 0.94rem;
+  font-weight: 800;
+  text-decoration: none;
+  text-align: center;
+}
+
+.rev-link-btn:hover {
+  background: #e0f2fe;
 }
 
 /* Subtle sleek scrollbar for modals */
