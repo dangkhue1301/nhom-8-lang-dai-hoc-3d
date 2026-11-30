@@ -105,9 +105,10 @@ export class CampusScene3D {
 
     this.scene = new THREE.Scene();
     this.fogColor = new THREE.Color(0xaacbe4);
+    this.scene.background = this.fogColor;
     this.scene.fog = new THREE.Fog(this.fogColor, 68, 152);
 
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.2, 240);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.2, 420);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -137,7 +138,7 @@ export class CampusScene3D {
       uSunColor: { value: new THREE.Color(0xfff3d6) }
     };
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(162, 32, 20),
+      new THREE.SphereGeometry(300, 32, 20),
       new THREE.ShaderMaterial({
         vertexShader: SKY_VERT,
         fragmentShader: SKY_FRAG,
@@ -146,7 +147,10 @@ export class CampusScene3D {
         depthWrite: false
       })
     );
-    this.scene.add(skyDome);
+    this.skyDome = skyDome;
+    this.skyDome.frustumCulled = false;
+    this.skyDome.renderOrder = -1000;
+    this.scene.add(this.skyDome);
 
     // Calibrated 3-Point Outdoor Sunlit Rig (crisp readable shadows, zero washout)
     this.hemiLight = new THREE.HemisphereLight(0x8ecae6, 0x2b4622, 0.45);
@@ -1517,6 +1521,7 @@ export class CampusScene3D {
       this.curOrbit.target.z + this.curOrbit.radius * sinP * Math.cos(this.curOrbit.azimuth)
     );
     this.camera.lookAt(this.curOrbit.target);
+    this.skyDome.position.copy(this.camera.position);
     this.updateShadowCamera();
 
     // Deferred 60Hz hover raycast (prevents 1000Hz gaming-mouse DOM/raycast thrashing!)
