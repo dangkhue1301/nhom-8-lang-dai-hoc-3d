@@ -2,32 +2,32 @@ export const STAGES = {
   1: {
     id: 1,
     key: 'bao-cap',
-    badge: 'CHẶNG 1 / 3 · THỜI BAO CẤP',
-    title: 'Tem phiếu Làng Đại Học',
+    badge: 'CHẶNG 1 / 3 · KẾ HOẠCH HÓA TẬP TRUNG',
+    title: 'Bao cấp & Tem phiếu Làng Đại Học',
     subtitle:
-      'Chỉ **KTX cũ & Căng tin Quốc doanh** được mở; 4 khu đất còn lại **cấm tư nhân kinh doanh**.',
+      'Chỉ **KTX cũ & Căng tin Quốc doanh** mở theo chỉ tiêu Nhà nước ấn định; 4 khu đất còn lại **cấm tư nhân kinh doanh**.',
     objective:
-      'Bấm **[🎟️ Phát phiếu cơm]** phục vụ dòng SV xếp hàng — thấy rõ vì sao cơ chế xin–cho **tắc nghẽn**!',
-    takeawayBadge: 'Tính tất yếu khách quan · Ý 1',
-    takeawayTitle: 'Cấp phát tem phiếu không theo kịp nhu cầu thực tế!',
+      'Bấm **[🎟️ Phát phiếu cơm]** phục vụ dòng SV xếp hàng — trải nghiệm vì sao cơ chế **kế hoạch hóa tập trung** bị **tắc nghẽn**!',
+    takeawayBadge: '5.1.2 · Tính tất yếu (Ý 1: Quy luật khách quan)',
+    takeawayTitle: 'Cơ chế kế hoạch hóa tập trung không theo kịp nhu cầu trao đổi!',
     takeawayBody:
-      '**Xin – cho thủ công** làm SV xếp hàng dài, thiếu nguồn lực đầu tư → **tất yếu phải mở Kinh tế thị trường**.',
-    nextButton: 'Phá rào · Sang Chặng 2 →'
+      'Phân công lao động & nhiều chủ thể độc lập tạo nhu cầu trao đổi; **xin – cho, giao chỉ tiêu** gây tắc nghẽn → **tất yếu Đổi mới 1986 (Đại hội VI)** chuyển sang **cơ chế thị trường**.',
+    nextButton: 'Đổi mới · Sang Chặng 2 →'
   },
   2: {
     id: 2,
     key: 'tha-noi',
     badge: 'CHẶNG 2 / 3 · THỊ TRƯỜNG THẢ NỔI',
-    title: 'Tự do hoàn toàn (Không điều tiết)',
+    title: 'Cạnh tranh tự do (Nhà nước đứng ngoài)',
     subtitle:
-      '**Mở cửa cạnh tranh!** Nhà trọ, quán ăn mọc cực nhanh — kinh tế tăng vọt khi **Nhà nước đứng ngoài**.',
+      '**Mở cửa thị trường!** Giá cả, cung cầu và cạnh tranh thúc đẩy nhà trọ, quán ăn, việc làm bứt tốc cực nhanh.',
     objective:
-      'Xem **3 diễn biến** và chạm thử 1 khu nhà xem có can thiệp được khuyết tật thị trường không!',
-    takeawayBadge: 'Giới hạn của Thị trường tự do',
-    takeawayTitle: 'Tăng trưởng nóng — nhưng Độc quyền & Kẹt xe bùng phát!',
+      'Quan sát **3 diễn biến tự phát** (11s/nhịp hoặc bấm **⏸ Tạm dừng / ⏭ Tiếp**) và chạm thử 1 khu nhà xem có điều tiết được khuyết tật thị trường không!',
+    takeawayBadge: '5.1.2 · Tính tất yếu (Ý 2: Ưu thế & Khuyết tật KTTT)',
+    takeawayTitle: 'Phát huy ưu thế tăng trưởng — nhưng bộc lộ khuyết tật & giới hạn!',
     takeawayBody:
-      'Thị trường **tăng trưởng nhanh**, nhưng thiếu **Nhà nước quản lý** sẽ sinh **cò trọ x3 giá, mất ATTP, bỏ rơi người nghèo**.',
-    nextButton: 'Bắt đầu Chặng 3 · Quy hoạch 3D →'
+      '**Giá cả – cạnh tranh** giúp sản xuất năng động (**ưu thế KTTT**), nhưng thiếu **Nhà nước quản lý** sẽ sinh **độc quyền, ô nhiễm, mâu thuẫn lợi ích & phân hóa giàu nghèo**.',
+    nextButton: 'Bắt đầu Chặng 3 · Quy hoạch XHCN →'
   },
   3: {
     id: 3,
@@ -35,14 +35,14 @@ export const STAGES = {
     badge: 'CHẶNG 3 / 3 · KTTT ĐỊNH HƯỚNG XHCN',
     title: 'Quy hoạch Làng ĐH Thủ Đức 3D',
     subtitle:
-      'Giữ sức bật thị trường, đồng thời dùng **công cụ điều tiết Nhà nước** trên **6 khu đất 3D**!',
+      'Vận hành đồng bộ **quy luật thị trường**, kết hợp **Nhà nước pháp quyền XHCN quản lý** trên **6 khu đất** gắn **việc làm, giáo dục, y tế & công bằng xã hội**.',
     objective:
-      'Mẹo: Mở **[💼 Hub Khởi Nghiệp]** lấy **+35tr thuế**, rồi phối hợp **KTX công, ATTP, Xe buýt 3.000đ**.',
-    takeawayBadge: 'Hoàn tất Quy hoạch Làng ĐH 3D',
+      'Mẹo: Mở **[💼 Hub Khởi Nghiệp]** lấy **+35tr thuế**, rồi phối hợp **KTX công, chuẩn ATTP, Xe buýt 3.000đ** để mở đủ **5 Đặc trưng (5.1.3)**.',
+    takeawayBadge: '5.1.2 (Ý 3) & 5.1.3 · Năm đặc trưng KTTT ĐH XHCN',
     takeawayTitle: 'Tổng kết Làng Đại Học 3D',
     takeawayBody:
-      'Xem biểu đồ **3 thời kỳ** và bấm vào **5 đặc trưng** để camera bay tới công trình tương ứng.',
-    nextButton: 'Xem Tổng kết →'
+      'Đối chiếu biểu đồ **3 thời kỳ** và bấm vào **5 đặc trưng (5.1.3)** để camera bay tới công trình tương ứng.',
+    nextButton: 'Xem Tổng kết Chương 5 →'
   }
 };
 
@@ -323,14 +323,14 @@ export const EVENTS = [
   {
     id: 'ev-rent-surge',
     triggerAfterLots: 3,
-    badge: 'TÌNH HUỐNG #1 · MÙA NHẬP HỌC',
-    title: 'Tân sinh viên nhập học, cò trọ thổi giá gấp đôi!',
+    badge: 'TÌNH HUỐNG #1 · TÍN HIỆU CUNG – CẦU & ĐIỀU TIẾT',
+    title: 'Nhu cầu tăng vọt, cò trọ & giá sinh hoạt leo thang!',
     prompt:
-      'Hàng nghìn tân sinh viên đổ về Làng Đại Học tìm phòng; một số chủ trọ tự ý tăng giá và thu tiền điện nước cắt cổ. Ban Quản lý xử lý thế nào?',
+      'Khi cầu vượt cung mùa nhập học, giá phòng trọ tăng cao là tín hiệu thị trường — đồng thời dễ đẩy sinh viên thu nhập thấp ra rìa. Cơ quan quản lý xử lý thế nào?',
     optionA: {
       id: 'A',
       label: 'A · Để thị trường tự điều chỉnh cung – cầu',
-      summary: 'Không chi ngân sách (+10tr Quỹ, +4 Kinh tế), nhưng sinh viên bị ép giá phòng (-10 Đời sống).',
+      summary: 'Không chi ngân sách (+10tr Quỹ, +4 Kinh tế), nhưng sinh viên thu nhập thấp chịu giá cắt cổ (-10 Đời sống).',
       shortTag: 'Thả nổi giá trọ',
       budgetDelta: 10,
       economyDelta: 4,
@@ -338,9 +338,9 @@ export const EVENTS = [
     },
     optionB: {
       id: 'B',
-      label: 'B · Mở Cổng thông tin trọ minh bạch & Tăng suất KTX ưu tiên',
-      summary: 'Chi 12tr ngân sách (-12tr Quỹ), kiểm soát giá điện nước công khai (+3 Kinh tế, +10 Đời sống SV).',
-      shortTag: 'Cổng trọ minh bạch & KTX hỗ trợ',
+      label: 'B · Công bố thông tin nguồn cung minh bạch & Hỗ trợ suất KTX có mục tiêu',
+      summary: 'Chi 12tr ngân sách (-12tr Quỹ), minh bạch giá & hỗ trợ nhóm dễ tổn thương (+3 Kinh tế, +10 Đời sống SV).',
+      shortTag: 'Công khai nguồn cung & KTX hỗ trợ',
       budgetDelta: -12,
       economyDelta: 3,
       studentLifeDelta: 10
@@ -349,14 +349,14 @@ export const EVENTS = [
   {
     id: 'ev-grad-skills',
     triggerAfterLots: 6,
-    badge: 'TÌNH HUỐNG #2 · MÙA TỐT NGHIỆP',
-    title: 'Sinh viên năm cuối thiếu kỹ năng thực chiến & việc làm!',
+    badge: 'TÌNH HUỐNG #2 · ĐỔI MỚI CÔNG NGHỆ & KỸ NĂNG',
+    title: 'Doanh nghiệp đổi mới công nghệ — sinh viên cần kỹ năng mới!',
     prompt:
-      'Doanh nghiệp phản hồi nhiều sinh viên tốt nghiệp chưa đáp ứng kịp công việc mới, trong khi các khóa đào tạo bên ngoài học phí quá cao.',
+      'Các xưởng/công ty Làng ĐH đưa công nghệ mới vào sản xuất để nâng năng suất, nhưng nhiều sinh viên năm cuối chưa kịp thích nghi kỹ năng thực chiến.',
     optionA: {
       id: 'A',
-      label: 'A · Để sinh viên tự xoay xở học phí bên ngoài',
-      summary: 'Giữ ngân sách (+12tr Quỹ, +2 Kinh tế), nhưng tỷ lệ thất nghiệp tăng làm Đời sống SV -10.',
+      label: 'A · Để sinh viên tự xoay xở học phí đào tạo bên ngoài',
+      summary: 'Giữ ngân sách (+12tr Quỹ, +2 Kinh tế), nhưng lao động trẻ khó thích nghi làm giảm cơ hội việc làm (-10 Đời sống).',
       shortTag: 'Để SV tự xoay xở',
       budgetDelta: 12,
       economyDelta: 2,
@@ -364,9 +364,9 @@ export const EVENTS = [
     },
     optionB: {
       id: 'B',
-      label: 'B · Trích thuế mở Trại Kỹ năng Thực chiến & Học bổng Doanh nghiệp',
-      summary: 'Đầu tư -14tr Quỹ giúp sinh viên có việc ngay, tăng mạnh cả Kinh tế (+10) lẫn Đời sống SV (+10)!',
-      shortTag: 'Trại Kỹ năng & Học bổng DN',
+      label: 'B · Nhà nước cùng DN mở Đào tạo Kỹ năng Thực chiến & Học bổng',
+      summary: 'Đầu tư -14tr Quỹ giúp SV thích nghi công nghệ mới, vừa phát triển LLSX (+10 Kinh tế) vừa mở rộng việc làm (+10 Đời sống SV)!',
+      shortTag: 'Đào tạo kỹ năng & Học bổng DN',
       budgetDelta: -14,
       economyDelta: 10,
       studentLifeDelta: 10
@@ -378,41 +378,41 @@ export const CHARACTERISTICS = [
   {
     id: 'muc-tieu',
     order: 1,
-    name: 'Mục tiêu phát triển',
+    name: 'Mục tiêu',
     shortName: '1. Mục tiêu',
     icon: '💼',
     focusLotId: 'jobs',
-    keywords: ['Dân giàu, nước mạnh', 'Phát triển LLSX', 'Nâng cao đời sống'],
+    keywords: ['Phát triển lực lượng sản xuất', 'Cơ sở vật chất – kỹ thuật', 'Dân giàu, nước mạnh, dân chủ, công bằng, văn minh'],
     textbook:
-      'Phát triển **lực lượng sản xuất hiện đại** gắn với **nâng cao đời sống nhân dân** (“dân giàu, nước mạnh, dân chủ, công bằng, văn minh”).',
+      'Phát triển **lực lượng sản xuất**, xây dựng **cơ sở vật chất – kỹ thuật** và nâng cao đời sống nhân dân, hướng tới **“dân giàu, nước mạnh, dân chủ, công bằng, văn minh”**.',
     campusExample:
-      '**Làng ĐH 3D:** Mở **Hub Khởi Nghiệp & FDI** tạo việc làm lương tốt + **+35tr thuế** nuôi toàn khu.'
+      '**Làng ĐH 3D:** Mở **Hub Khởi Nghiệp & hạ tầng kỹ năng** tạo việc làm lương tốt + **+35tr thuế** tái đầu tư toàn khu.'
   },
   {
     id: 'so-huu',
     order: 2,
-    name: 'Sở hữu & Nhiều thành phần',
+    name: 'Quan hệ sở hữu và thành phần kinh tế',
     shortName: '2. Sở hữu',
     icon: '🏠',
     focusLotId: 'housing',
-    keywords: ['Kinh tế nhà nước chủ đạo', 'Tư nhân là động lực', 'Cạnh tranh bình đẳng'],
+    keywords: ['Nhiều hình thức sở hữu', 'Kinh tế nhà nước chủ đạo (Điều 51)', 'Bình đẳng, hợp tác, cạnh tranh'],
     textbook:
-      '**Nhiều thành phần kinh tế** cùng hợp tác – cạnh tranh; **Kinh tế nhà nước giữ vai trò chủ đạo**, **tư nhân là động lực quan trọng**.',
+      '**Nhiều hình thức sở hữu** và **nhiều thành phần kinh tế** cùng tồn tại; **Kinh tế nhà nước giữ vai trò chủ đạo** (Điều 51 Hiến pháp); các chủ thể bình đẳng, hợp tác và cạnh tranh theo pháp luật.',
     campusExample:
-      '**Làng ĐH 3D:** **KTX Nhà nước** giữ giá trần ổn định + **nhà trọ tư nhân** phong phú cùng phục vụ SV.'
+      '**Làng ĐH 3D:** **KTX Nhà nước** giữ vai trò chủ đạo ổn định giá trần, song hành cùng **nhà trọ tư nhân & hợp tác xã dịch vụ SV**.'
   },
   {
     id: 'quan-ly',
     order: 3,
-    name: 'Quan hệ quản lý',
+    name: 'Quan hệ quản lý nền kinh tế',
     shortName: '3. Quản lý',
     icon: '🍜',
     focusLotId: 'food',
-    keywords: ['Nhà nước pháp quyền XHCN', 'Quản lý bằng pháp luật', 'Khắc phục khuyết tật'],
+    keywords: ['Nhà nước pháp quyền XHCN', 'Đảng lãnh đạo', 'Pháp luật, chiến lược, chính sách'],
     textbook:
-      '**Nhà nước pháp quyền XHCN** (dưới sự lãnh đạo của Đảng) điều tiết bằng **pháp luật, quy hoạch** để **khắc phục khuyết tật thị trường**.',
+      '**Nhà nước pháp quyền XHCN** quản lý nền kinh tế bằng **pháp luật, chiến lược và chính sách** dưới sự lãnh đạo của **Đảng Cộng sản Việt Nam** nhằm khắc phục khuyết tật thị trường.',
     campusExample:
-      '**Làng ĐH 3D:** **Chợ Đêm Ẩm Thực** tự do buôn bán nhưng phải đạt **chuẩn ATTP** & không ép giá.'
+      '**Làng ĐH 3D:** Đặt quy tắc cạnh tranh công bằng, kiểm chuẩn **ATTP** & xử lý rác thải/ô nhiễm tại **Chợ Đêm Ẩm Thực**.'
   },
   {
     id: 'phan-phoi',
@@ -421,45 +421,56 @@ export const CHARACTERISTICS = [
     shortName: '4. Phân phối',
     icon: '📚',
     focusLotId: 'study',
-    keywords: ['Theo kết quả lao động', 'Theo hiệu quả & vốn', 'Qua an sinh phúc lợi'],
+    keywords: ['Kết quả lao động & hiệu quả', 'Đóng góp vốn, nguồn lực', 'An sinh & phúc lợi xã hội'],
     textbook:
-      'Kết hợp **nhiều hình thức phân phối**: chủ yếu theo **kết quả lao động – hiệu quả** và tái phân phối qua **an sinh, phúc lợi xã hội**.',
+      'Phân phối chủ yếu theo **kết quả lao động** và **hiệu quả kinh tế**, đồng thời theo **mức đóng góp vốn, nguồn lực khác** và thông qua **an sinh, phúc lợi xã hội**.',
     campusExample:
-      '**Làng ĐH 3D:** Làm thêm hưởng **lương xứng đáng** + nhận **học bổng tài năng**, đi đôi **NVH SV & Wi-Fi công miễn phí**.'
+      '**Làng ĐH 3D:** Tiền lương xứng đáng, **học bổng tài năng** kết hợp phúc lợi công (**NVH SV, Thư viện mở & Wi-Fi miễn phí**).'
   },
   {
     id: 'gan-ket',
     order: 5,
-    name: 'Gắn tăng trưởng với công bằng',
+    name: 'Tăng trưởng và công bằng xã hội',
     shortName: '5. Công bằng',
     icon: '🚌',
     focusLotId: 'transit',
-    keywords: ['Công bằng ngay từng bước', 'Không chờ giàu mới lo', 'Bao phủ mọi SV'],
+    keywords: ['Từng bước phát triển', 'Từng chính sách', 'Dịch vụ thiết yếu cho mọi SV'],
     textbook:
-      'Thực hiện **tiến bộ và công bằng xã hội ngay trong từng bước phát triển**, không chờ kinh tế giàu rồi mới lo an sinh.',
+      'Gắn **tăng trưởng kinh tế** với **tiến bộ, công bằng xã hội** trong **từng bước phát triển** và **từng chính sách**, mở rộng tiếp cận dịch vụ thiết yếu.',
     campusExample:
-      '**Làng ĐH 3D:** Đầu tư ngay **Xe buýt 3.000đ** & **Y tế KTX** song song lúc mở rộng khu phố.'
+      '**Làng ĐH 3D:** Đầu tư ngay **Xe buýt 3.000đ, Metro Số 1** cùng **giáo dục & y tế KTX** song song lúc mở rộng khu phố.'
   }
 ];
 
 export const LESSON_NOTES = {
-  conceptHighlights: ['Quy luật thị trường', 'Định hướng XHCN', 'Nhà nước quản lý (Đảng lãnh đạo)'],
+  conceptHighlights: ['Hiện đại, hội nhập quốc tế', 'Cung cầu – Giá trị – Cạnh tranh', 'Nhà nước pháp quyền XHCN (Đảng lãnh đạo)'],
   fullConcept:
-    'Vận hành **đồng bộ theo quy luật thị trường**, dưới sự quản lý của **Nhà nước pháp quyền XHCN** (Đảng lãnh đạo), vì mục tiêu **dân giàu, nước mạnh, công bằng, văn minh**.',
+    'Nền kinh tế **hiện đại, hội nhập quốc tế**, vận hành đầy đủ và đồng bộ theo **các quy luật thị trường (cung cầu, giá trị, cạnh tranh)**, dưới sự quản lý của **Nhà nước pháp quyền XHCN** (Đảng Cộng sản Việt Nam lãnh đạo), vì mục tiêu **“Dân giàu, nước mạnh, dân chủ, công bằng, văn minh”**.',
+  milestones: [
+    '**1986 · Đại hội VI:** Khởi xướng Đổi mới, thừa nhận sản xuất hàng hóa.',
+    '**1991 · Đại hội VII:** Kinh tế hàng hóa nhiều thành phần, vận hành theo cơ chế thị trường có quản lý Nhà nước.',
+    '**1996 · Đại hội VIII:** Làm rõ quan hệ sản xuất hàng hóa – CNXH và kế hoạch – thị trường.',
+    '**2001 · Đại hội IX:** Xác định **KTTT định hướng XHCN** là mô hình kinh tế tổng quát.'
+  ],
   inevitabilityPoints: [
     {
-      title: '1. Xu hướng khách quan',
-      detail: '**Chặng 1 (Bao cấp)** gây tắc nghẽn → thị trường giải phóng nguồn lực.'
+      title: '1. Phù hợp với quy luật phát triển khách quan',
+      detail:
+        'Phân công lao động xã hội và nhiều chủ thể độc lập tạo nhu cầu trao đổi; **Chặng 1 (Kế hoạch hóa tập trung)** tắc nghẽn → cơ chế thị trường kết nối người mua–bán và điều phối nguồn lực.'
     },
     {
-      title: '2. Ưu thế vượt trội',
-      detail: '**Đầu Chặng 2** cho thấy cạnh tranh thúc đẩy dịch vụ, việc làm bứt tốc.'
+      title: '2. Phát huy ưu thế của KTTT trong thúc đẩy phát triển',
+      detail:
+        'Giá cả, cung cầu và cạnh tranh tạo động lực tiết kiệm chi phí, đổi mới công nghệ, nâng năng suất (**Đầu Chặng 2**); Nhà nước dùng pháp luật, chính sách xử lý độc quyền, ô nhiễm, chênh lệch thu nhập.'
     },
     {
-      title: '3. Khắc phục khuyết tật',
-      detail: '**Chặng 3** kết hợp điều tiết Nhà nước để chống độc quyền, bảo vệ sinh viên.'
+      title: '3. Phù hợp với nguyện vọng của nhân dân',
+      detail:
+        'Phát triển KTTT gắn nâng cao đời sống, mở rộng tiếp cận **giáo dục, y tế, việc làm** và thực hiện **tiến bộ, công bằng xã hội** (**Chặng 3**).'
     }
   ],
+  discussionTitle: '4. Thảo luận: KTTT định hướng XHCN có giải quyết hết giới hạn lịch sử của CNTB?',
   discussionQuestion:
-    '**Chốt phản biện:** Thị trường tự do giúp tăng GDP nhanh nhưng đẻ ra **độc quyền & phân hóa** (Chặng 2). Chỉ khi Nhà nước nắm **KTX công, luật ATTP & xe buýt trợ giá** (Chặng 3), tăng trưởng mới phục vụ số đông.'
+    '**Không giải quyết triệt để trong thời kỳ quá độ.** Vì sản xuất tư bản chủ nghĩa vẫn hiện diện nên **mâu thuẫn lao động – tư bản** và **phân hóa giàu nghèo** vẫn có thể phát sinh (như biểu đồ tài sản Mỹ hay tình trạng thả nổi ở Chặng 2). Tuy nhiên, Nhà nước dùng **chính sách thuế, an sinh xã hội, giáo dục, tiền lương và việc làm** (Chặng 3) để **giảm mức độ gay gắt của bất bình đẳng** và bảo vệ quyền hợp pháp của các bên.',
+  presentationUrl: 'https://ss008-gvilmvlp3-bamboyus-projects.vercel.app/'
 };

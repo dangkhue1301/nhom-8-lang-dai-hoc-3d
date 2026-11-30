@@ -46,6 +46,10 @@ const el = {
 
   s2WaveTitle: document.getElementById('s2-wave-title'),
   s2WaveDetail: document.getElementById('s2-wave-detail'),
+  s2AutoWrap: document.getElementById('s2-auto-wrap'),
+  s2AutoStatus: document.getElementById('s2-auto-status'),
+  s2AutoFill: document.getElementById('s2-auto-fill'),
+  btnS2Pause: document.getElementById('btn-s2-pause'),
   btnS2Next: document.getElementById('btn-s2-next'),
   btnNextS3: document.getElementById('btn-next-s3'),
 
@@ -193,13 +197,13 @@ function spawnWorldFloater(worldX, worldY, worldZ, items) {
     badge.textContent = cfg.text;
     badge.style.left = `${baseX.toFixed(1)}px`;
     badge.style.top = `${(baseY - idx * 30).toFixed(1)}px`;
-    badge.style.animationDelay = `${idx * 95}ms`;
+    badge.style.animationDelay = `${idx * 160}ms`;
     el.fxLayer.appendChild(badge);
     const cleanup = () => {
       if (badge.parentNode) badge.parentNode.removeChild(badge);
     };
     badge.addEventListener('animationend', cleanup, { once: true });
-    setTimeout(cleanup, 1900 + idx * 100);
+    setTimeout(cleanup, 3600 + idx * 180);
   });
 }
 
@@ -220,7 +224,7 @@ function flashMetricDelta(cardEl, deltaEl, diff, suffix = '') {
   cardEl.classList.add(diff > 0 ? 'metric-bump-up' : 'metric-bump-down');
 }
 
-function showToast(text, durationMs = 4200) {
+function showToast(text, durationMs = 6200) {
   if (!text) return;
   renderHighlighted(el.insightToast, text);
   el.insightToast.classList.remove('hidden');
@@ -231,6 +235,11 @@ function showToast(text, durationMs = 4200) {
   }, durationMs);
 }
 
+el.insightToast?.addEventListener('click', () => {
+  clearTimeout(toastTimer);
+  el.insightToast.classList.add('hidden');
+});
+
 function closeDrawer({ holdCameraMs = 0 } = {}) {
   clearTimeout(admireTimer);
   admireTimer = null;
@@ -239,7 +248,7 @@ function closeDrawer({ holdCameraMs = 0 } = {}) {
   if (holdCameraMs > 0) {
     admireTimer = setTimeout(() => {
       admireTimer = null;
-      if (!selectedLotId && mode === 'play') {
+      if (!selectedLotId && mode === 'play' && !scene3d.userInteractedSinceFocus) {
         scene3d.setSelectedLot(null);
         scene3d.resetCamera();
       }
@@ -385,12 +394,12 @@ function renderLotDrawer() {
 
       scene3d.syncWithGameState(gameState, lot.id);
       const hasEvent = Boolean(gameState.pendingEvent);
-      closeDrawer({ holdCameraMs: hasEvent ? 0 : 1150 });
+      closeDrawer({ holdCameraMs: hasEvent ? 0 : 2100 });
       updateHud({ animateDelta: true });
 
       // Pulse upgraded pin & quick-lot chip
       if (pinRefs[lot.id]) {
-        pinRefs[lot.id].justBuiltUntil = performance.now() + 760;
+        pinRefs[lot.id].justBuiltUntil = performance.now() + 1200;
       }
       triggerCssAnim(chipRefs[lot.id], 'chip-just-built');
       if (newlyUnlockedId) {
@@ -426,7 +435,7 @@ function renderLotDrawer() {
         scene3d.triggerCampusCelebration();
       }
 
-      showToast(res.insight, 4800);
+      showToast(res.insight, 6500);
       if (hasEvent) {
         openEventModal(gameState.pendingEvent);
       }
@@ -478,7 +487,7 @@ function openEventModal(ev) {
       if (!wasComplete && gameState.isStage3Complete()) {
         scene3d.triggerCampusCelebration();
       }
-      showToast(`✅ Đã chốt: **${opt.shortTag}**`, 4000);
+      showToast(`✅ Đã chốt: **${opt.shortTag}**`, 5200);
     });
     el.eventChoices.appendChild(btn);
   }
@@ -537,6 +546,36 @@ function enterStage(stageId, showIntro = true) {
   }
 }
 
+let lastS2StatusText = '';
+
+function updateStage2CountdownUi() {
+  if (!el.s2AutoWrap) return;
+  if (gameState.stageId !== 2 || gameState.stage2Phase >= 3) {
+    el.s2AutoWrap.classList.add('hidden');
+    return;
+  }
+  el.s2AutoWrap.classList.remove('hidden');
+  const cd = gameState.getStage2Countdown();
+  if (el.s2AutoFill) {
+    el.s2AutoFill.style.width = `${(cd.progress * 100).toFixed(1)}%`;
+  }
+  if (el.btnS2Pause) {
+    const nextBtnTxt = cd.paused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+    if (el.btnS2Pause.textContent !== nextBtnTxt) {
+      el.btnS2Pause.textContent = nextBtnTxt;
+    }
+  }
+  if (el.s2AutoStatus) {
+    const nextTxt = cd.paused
+      ? '⏸ Đang tạm dừng biến động tự động — bấm Tiếp tục hoặc Xem diễn biến tiếp'
+      : `⏳ Thị trường tự biến động sau ${cd.remainingSec}s (Nhà nước không can thiệp)`;
+    if (lastS2StatusText !== nextTxt) {
+      el.s2AutoStatus.textContent = nextTxt;
+      lastS2StatusText = nextTxt;
+    }
+  }
+}
+
 function updateHud({ animateDelta = false } = {}) {
   const cfg = gameState.stageCfg;
   el.stagePillText.textContent = `CHẶNG ${cfg.id}/3 · ${
@@ -578,6 +617,7 @@ function updateHud({ animateDelta = false } = {}) {
     }
     el.btnS2Next.classList.toggle('hidden', gameState.stage2Phase >= 3);
     el.btnNextS3.classList.toggle('hidden', !gameState.stage2Ready);
+    updateStage2CountdownUi();
   } else if (gameState.stageId === 3) {
     const built = gameState.getBuiltCount();
     const unlocked = gameState.getUnlockedList().length;
@@ -832,7 +872,7 @@ function openReviewModal() {
   const s1 = document.createElement('div');
   s1.className = 'rev-sec';
   const h1 = document.createElement('h3');
-  h1.textContent = '1. Khái niệm (3 ý cốt lõi)';
+  h1.textContent = '5.1.1 Khái niệm & 4 mốc Đổi mới (1986 → 2001)';
   s1.appendChild(h1);
   if (LESSON_NOTES.conceptHighlights) {
     const kwRow = document.createElement('div');
@@ -848,12 +888,21 @@ function openReviewModal() {
   const p1 = document.createElement('p');
   renderHighlighted(p1, LESSON_NOTES.fullConcept);
   s1.appendChild(p1);
+  if (LESSON_NOTES.milestones && LESSON_NOTES.milestones.length) {
+    const ul1 = document.createElement('ul');
+    for (const m of LESSON_NOTES.milestones) {
+      const li = document.createElement('li');
+      renderHighlighted(li, m);
+      ul1.appendChild(li);
+    }
+    s1.appendChild(ul1);
+  }
   el.reviewBody.appendChild(s1);
 
   const s2 = document.createElement('div');
   s2.className = 'rev-sec';
   const h2 = document.createElement('h3');
-  h2.textContent = '2. Tính tất yếu khách quan';
+  h2.textContent = '5.1.2 Tính tất yếu khách quan (3 luận điểm)';
   const ul2 = document.createElement('ul');
   for (const pt of LESSON_NOTES.inevitabilityPoints) {
     const li = document.createElement('li');
@@ -872,7 +921,7 @@ function openReviewModal() {
   const s3 = document.createElement('div');
   s3.className = 'rev-sec';
   const h3 = document.createElement('h3');
-  h3.textContent = '3. Năm đặc trưng qua Làng ĐH 3D';
+  h3.textContent = '5.1.3 Năm đặc trưng qua Làng ĐH 3D';
   const ul3 = document.createElement('ul');
   for (const c of CHARACTERISTICS) {
     const li = document.createElement('li');
@@ -893,12 +942,22 @@ function openReviewModal() {
   s4.style.background = '#fffbeb';
   s4.style.borderColor = '#fde68a';
   const h4 = document.createElement('h3');
-  h4.textContent = '4. Chốt ý Phản biện Chương 5';
+  h4.textContent = LESSON_NOTES.discussionTitle || '4. Thảo luận Chương 5';
   const p4 = document.createElement('p');
   renderHighlighted(p4, LESSON_NOTES.discussionQuestion);
   s4.appendChild(h4);
   s4.appendChild(p4);
   el.reviewBody.appendChild(s4);
+
+  if (LESSON_NOTES.presentationUrl) {
+    const link = document.createElement('a');
+    link.className = 'rev-link-btn';
+    link.href = LESSON_NOTES.presentationUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = '🌐 Mở trang bài thuyết trình Chương 5 · Mục I ↗';
+    el.reviewBody.appendChild(link);
+  }
 
   el.reviewModal.classList.remove('hidden');
 }
@@ -943,6 +1002,13 @@ el.btnServe.addEventListener('click', () => {
 el.btnNextS2.addEventListener('click', () => {
   audio.ensureContext();
   openStageModal('stage-takeaway');
+});
+
+el.btnS2Pause?.addEventListener('click', () => {
+  audio.ensureContext();
+  audio.playPop();
+  gameState.toggleStage2Pause();
+  updateStage2CountdownUi();
 });
 
 el.btnS2Next.addEventListener('click', () => {
@@ -1110,6 +1176,8 @@ function tick(ts) {
       if (gameState.stage2Phase !== prevPhase) {
         announceStage2Wave(gameState.stage2Phase);
         updateHud({ animateDelta: true });
+      } else {
+        updateStage2CountdownUi();
       }
     }
   }

@@ -217,12 +217,16 @@ export class CampusScene3D {
         hitbox,
         buildingGroup: null,
         variant: null,
-        bounceTime: 0
+        bounceTime: 0,
+        bounceMax: 0.95,
+        bounceMode: 'rise',
+        bounceSpin: 0
       };
     }
 
     this.selectedLotId = null;
     this.hoveredLotId = null;
+    this.userInteractedSinceFocus = false;
 
     // Elevated Tuyến Metro Số 1 Hitachi 5-Car Train (centered on Track 1 z = 15.75 — VISIBLE ONLY WHEN TRANSIT === 'XHCN'!)
     this.metroTrain = createMetroTrainMesh();
@@ -628,6 +632,7 @@ export class CampusScene3D {
       this.resetCamera();
       return;
     }
+    this.userInteractedSinceFocus = false;
     const pos = this.lotSlots[lotId].lot.pos;
     this.targetOrbit.target.set(pos.x, 1.35, pos.z);
     this.targetOrbit.radius = window.innerWidth < 480 ? 21.5 : 17.5;
@@ -746,8 +751,8 @@ export class CampusScene3D {
         vy: (3.1 + Math.random() * 3.4) * upBoost,
         vz: Math.sin(ang) * radSpd,
         gravity: 7.2,
-        life: 1.05,
-        maxLife: 1.05
+        life: 1.45,
+        maxLife: 1.45
       });
     }
   }
@@ -767,25 +772,32 @@ export class CampusScene3D {
     this.triggerUpgradeFx(px, pz, variant, {
       maxRadius: variant === 'xhcn' ? 6.4 : 5.5,
       beamHeight: variant === 'xhcn' ? 7.6 : 5.6,
-      duration: variant === 'xhcn' ? 1.02 : 0.85
+      duration: variant === 'xhcn' ? 1.55 : 1.3
     });
     this.emitSparkBurstAt(px, 1.35, pz, palette, variant === 'xhcn' ? 30 : 20, 3.4, variant === 'xhcn' ? 1.15 : 0.95);
 
     if (lotId === 'transit' && variant === 'xhcn') {
       // Inauguration wave right on elevated Ga Metro ĐHQG!
-      this.triggerUpgradeFx(0, 16.5, 'xhcn', { baseY: 4.82, maxRadius: 7.5, beamHeight: 5.5, delay: 0.12 });
+      this.triggerUpgradeFx(0, 16.5, 'xhcn', {
+        baseY: 4.82,
+        maxRadius: 7.5,
+        beamHeight: 5.5,
+        duration: 1.55,
+        delay: 0.16
+      });
     }
   }
 
   triggerCanteenServeFx() {
     const slot = this.lotSlots.food;
     if (!slot) return;
-    slot.bounceTime = 0.28;
-    slot.bounceMax = 0.28;
+    slot.bounceMode = 'pulse';
+    slot.bounceTime = 0.45;
+    slot.bounceMax = 0.45;
     slot.bounceSpin = 0;
     this.triggerUpgradeFx(slot.lot.pos.x, slot.lot.pos.z + 1.1, 'canteen', {
-      maxRadius: 3.4,
-      duration: 0.58,
+      maxRadius: 3.6,
+      duration: 0.95,
       withBeam: false
     });
     this.emitSparkBurstAt(slot.lot.pos.x, 1.35, slot.lot.pos.z + 1.2, [0xf59e0b, 0xfef08a, 0x10b981], 10, 1.8, 0.78);
@@ -797,20 +809,22 @@ export class CampusScene3D {
     waveLots.forEach((lid, idx) => {
       const slot = this.lotSlots[lid];
       if (!slot) return;
-      slot.bounceTime = 0.42;
-      slot.bounceMax = 0.42;
-      slot.bounceSpin = idx % 2 === 0 ? 1 : -1;
+      // Gently pulse the existing building (never shrink it to 0.12 or vanish underground!)
+      slot.bounceMode = 'pulse';
+      slot.bounceTime = 0.95;
+      slot.bounceMax = 0.95;
+      slot.bounceSpin = 0;
       this.triggerUpgradeFx(slot.lot.pos.x, slot.lot.pos.z, 'warn', {
-        maxRadius: 5.4,
-        beamHeight: 5.0,
-        duration: 0.88,
-        delay: idx * 0.12
+        maxRadius: 5.8,
+        beamHeight: 5.4,
+        duration: 1.75,
+        delay: idx * 0.2
       });
     });
   }
 
   triggerCampusCelebration() {
-    this.triggerUpgradeFx(0, 0, 'gold', { baseY: 0.25, maxRadius: 8.2, beamHeight: 8.8, duration: 1.25 });
+    this.triggerUpgradeFx(0, 0, 'gold', { baseY: 0.25, maxRadius: 8.2, beamHeight: 8.8, duration: 1.85 });
     this.emitSparkBurstAt(0, 2.2, 0, [0xfbbf24, 0x10b981, 0x0ea5e9, 0xf43f5e], 36, 4.8, 1.28);
   }
 
@@ -927,12 +941,14 @@ export class CampusScene3D {
         if (slot.variant !== null && triggerBurstForLot === lot.id) {
           model.scale.set(0.22, 0.12, 0.22);
           model.position.y = -0.35;
-          slot.bounceMax = 0.68;
-          slot.bounceTime = 0.68;
+          slot.bounceMode = 'rise';
+          slot.bounceMax = 0.95;
+          slot.bounceTime = 0.95;
           slot.bounceSpin = nextVariant === 'xhcn' ? 1 : -1;
         } else {
           model.scale.set(1, 1, 1);
-          slot.bounceMax = 0.68;
+          slot.bounceMode = 'rise';
+          slot.bounceMax = 0.95;
           slot.bounceTime = 0;
           slot.bounceSpin = 0;
         }
@@ -1336,14 +1352,20 @@ export class CampusScene3D {
 
       if (slot.bounceTime > 0 && slot.buildingGroup) {
         slot.bounceTime = Math.max(0, slot.bounceTime - safeDt);
-        const dur = slot.bounceMax || 0.68;
+        const dur = slot.bounceMax || 0.95;
         const prog = 1 - slot.bounceTime / dur;
         if (prog >= 0.99) {
           slot.buildingGroup.scale.set(1, 1, 1);
           slot.buildingGroup.position.y = restY;
           slot.buildingGroup.rotation.y = 0;
+        } else if (slot.bounceMode === 'pulse') {
+          // Highlight pulse keeps building full-size & planted above ground (fixes vanishing bug!)
+          const pulse = Math.sin(prog * Math.PI) * (1 - prog * 0.25);
+          slot.buildingGroup.scale.set(1 + pulse * 0.055, 1 + pulse * 0.085, 1 + pulse * 0.055);
+          slot.buildingGroup.position.y = restY + pulse * 0.14;
+          slot.buildingGroup.rotation.y = 0;
         } else {
-          // Juicy damped spring overshoot (vertical stretch -> squash -> crisp settle!)
+          // Juicy damped spring overshoot for newly constructed buildings (vertical stretch -> squash -> settle!)
           const easeOut = 1 - Math.pow(1 - prog, 3);
           const spring = Math.sin(prog * Math.PI * 2.2) * (1 - prog) * 0.18;
           const sxz = 0.22 + 0.78 * easeOut - spring * 0.45;
@@ -2050,11 +2072,12 @@ export class CampusScene3D {
         this.activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       }
       if (this.activePointers.size === 2 && this.prevPinchDist !== null) {
+        this.userInteractedSinceFocus = true;
         const pts = Array.from(this.activePointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         const delta = this.prevPinchDist - dist;
         this.prevPinchDist = dist;
-        this.targetOrbit.radius = Math.max(7.0, Math.min(64, this.targetOrbit.radius + delta * 0.06));
+        this.targetOrbit.radius = Math.max(7.0, Math.min(76, this.targetOrbit.radius + delta * 0.06));
         return;
       }
 
@@ -2062,6 +2085,9 @@ export class CampusScene3D {
         const dx = ev.clientX - this.lastDragPos.x;
         const dy = ev.clientY - this.lastDragPos.y;
         this.lastDragPos = { x: ev.clientX, y: ev.clientY };
+        if (Math.hypot(dx, dy) > 2) {
+          this.userInteractedSinceFocus = true;
+        }
         if (this.dragButton === 2 || ev.shiftKey) {
           const az = this.curOrbit.azimuth;
           const panScale = this.curOrbit.radius * 0.0014;
@@ -2114,7 +2140,8 @@ export class CampusScene3D {
 
     this.onWheelBound = (ev) => {
       ev.preventDefault();
-      this.targetOrbit.radius = Math.max(7.0, Math.min(64, this.targetOrbit.radius + ev.deltaY * 0.022));
+      this.userInteractedSinceFocus = true;
+      this.targetOrbit.radius = Math.max(7.0, Math.min(76, this.targetOrbit.radius + ev.deltaY * 0.022));
     };
     this.canvas.addEventListener('wheel', this.onWheelBound, { passive: false });
   }

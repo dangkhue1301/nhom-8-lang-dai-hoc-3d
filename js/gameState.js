@@ -1,5 +1,7 @@
 import { EVENTS, LOTS, STAGES } from './data.js';
 
+export const STAGE2_WAVE_INTERVAL = 11;
+
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
@@ -39,6 +41,7 @@ export class CampusGameState {
     this.stage2Phase = 0; // 0 (initial surge) -> 1 -> 2 -> 3
     this.stage2BlockedTaps = 0;
     this.stage2Ready = false;
+    this.stage2Paused = false;
 
     // Stage 3: interactive budget + balanced outcomes
     this.baseMetrics = { budget: 100, economy: 55, studentLife: 38 };
@@ -115,22 +118,42 @@ export class CampusGameState {
 
   // ---------------- STAGE 2 ----------------
   stepStage2(dt) {
-    if (this.stageId !== 2) return;
+    if (this.stageId !== 2 || this.stage2Paused || this.stage2Phase >= 3) return;
     const safeDt = Math.min(Math.max(dt, 0), 0.1);
     this.elapsed += safeDt;
 
-    const targetPhase = this.elapsed >= 18 ? 3 : this.elapsed >= 12 ? 2 : this.elapsed >= 6 ? 1 : 0;
+    const targetPhase = Math.min(3, Math.floor(this.elapsed / STAGE2_WAVE_INTERVAL));
     while (this.stage2Phase < targetPhase) {
       this.applyStage2Wave(this.stage2Phase + 1);
     }
     this.snapshotStageHistory(2);
   }
 
+  toggleStage2Pause() {
+    if (this.stageId !== 2 || this.stage2Phase >= 3) return false;
+    this.stage2Paused = !this.stage2Paused;
+    return this.stage2Paused;
+  }
+
+  getStage2Countdown() {
+    if (this.stageId !== 2 || this.stage2Phase >= 3) {
+      return { done: true, paused: this.stage2Paused, remainingSec: 0, progress: 1 };
+    }
+    const baseTime = this.stage2Phase * STAGE2_WAVE_INTERVAL;
+    const inWave = clamp(this.elapsed - baseTime, 0, STAGE2_WAVE_INTERVAL);
+    return {
+      done: false,
+      paused: this.stage2Paused,
+      remainingSec: Math.max(0, Math.ceil(STAGE2_WAVE_INTERVAL - inWave)),
+      progress: clamp(inWave / STAGE2_WAVE_INTERVAL, 0, 1)
+    };
+  }
+
   advanceStage2Phase() {
     if (this.stageId !== 2) return this.stage2Phase;
     if (this.stage2Phase < 3) {
       this.applyStage2Wave(this.stage2Phase + 1);
-      this.elapsed = Math.max(this.elapsed, this.stage2Phase * 6);
+      this.elapsed = this.stage2Phase * STAGE2_WAVE_INTERVAL;
     }
     this.snapshotStageHistory(2);
     return this.stage2Phase;
