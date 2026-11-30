@@ -127,10 +127,66 @@ const el = {
   btnCloseReviewBottom: document.getElementById('btn-close-review-bottom')
 };
 
-const scene3d = new CampusScene3D(el.sceneCanvas, handleLotClick, {
-  onLandmarkClick: handleLandmarkClick,
-  onGroundClick: handleGroundClick
-});
+function createFallbackScene3D() {
+  return {
+    isFallback: true,
+    timeOfDay: 'day',
+    selectedLotId: null,
+    focusedLandmarkId: null,
+    userInteractedSinceFocus: false,
+    defaultOrbit: { azimuth: 0.5, polar: 0.74, radius: 37.5 },
+    curOrbit: { azimuth: 0.5, polar: 0.74, radius: 37.5 },
+    targetOrbit: { azimuth: 0.5, polar: 0.74, radius: 37.5 },
+    landmarkPickBoxes: [],
+    setTimeOfDay(tod) {
+      this.timeOfDay = tod === 'sunset' ? 'sunset' : 'day';
+      document.body.classList.toggle('fallback-sunset', this.timeOfDay === 'sunset');
+      return this.timeOfDay;
+    },
+    setShowcaseOrbit() {},
+    resetCamera() {
+      this.focusedLandmarkId = null;
+    },
+    focusLot() {},
+    focusLandmark() {},
+    setSelectedLot(lotId) {
+      this.selectedLotId = lotId || null;
+    },
+    applyKeyboardNav() {},
+    triggerUpgradeFx() {},
+    triggerCampusCelebration() {},
+    triggerCanteenServeFx() {},
+    triggerStage2WaveFx() {},
+    syncWithGameState() {},
+    projectWorldPoint() {
+      return { x: 0, y: 0, visible: false };
+    },
+    getProjectedLotPins() {
+      return [];
+    },
+    pickLotAtClientPos() {
+      return null;
+    },
+    pickLandmarkAtClientPos() {
+      return null;
+    },
+    update() {},
+    resize() {},
+    dispose() {}
+  };
+}
+
+let scene3d;
+try {
+  scene3d = new CampusScene3D(el.sceneCanvas, handleLotClick, {
+    onLandmarkClick: handleLandmarkClick,
+    onGroundClick: handleGroundClick
+  });
+} catch (err) {
+  console.warn('WebGL unavailable, using 2D UI fallback:', err);
+  scene3d = createFallbackScene3D();
+  document.body.classList.add('webgl-fallback');
+}
 
 const BAOCAP_PIN_NAMES = {
   housing: 'KTX Cũ',
@@ -535,6 +591,25 @@ function renderLotDrawer() {
   triggerCssAnim(el.lotDrawer, 'drawer-open');
 }
 
+function syncBackgroundInert() {
+  const introOpen = !el.introOverlay.classList.contains('hidden');
+  const summaryOpen = !el.summaryOverlay.classList.contains('hidden');
+  const stageOpen = !el.stageModal.classList.contains('hidden');
+  const eventOpen = !el.eventModal.classList.contains('hidden');
+  const reviewOpen = !el.reviewModal.classList.contains('hidden');
+  const modalOpen = introOpen || summaryOpen || stageOpen || eventOpen || reviewOpen;
+
+  if (el.worldLabels) {
+    el.worldLabels.inert = modalOpen;
+    el.worldLabels.setAttribute('aria-hidden', modalOpen ? 'true' : 'false');
+  }
+  if (el.hudTop) el.hudTop.inert = modalOpen;
+  if (el.hudBottom) el.hudBottom.inert = modalOpen;
+  if (el.lotDrawer) el.lotDrawer.inert = modalOpen;
+  if (el.peekControls) el.peekControls.inert = modalOpen;
+  if (el.summaryOverlay) el.summaryOverlay.inert = reviewOpen;
+}
+
 function openEventModal(ev) {
   audio.playAlert();
   closeDrawer();
@@ -543,11 +618,14 @@ function openEventModal(ev) {
   el.eventModalPrompt.textContent = ev.prompt;
   el.eventChoices.innerHTML = '';
 
+  let firstEnabledBtn = null;
   for (const side of ['A', 'B']) {
     const opt = side === 'B' ? ev.optionB : ev.optionA;
+    const afford = gameState.canAffordEventChoice(ev.id, side);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `opt-card ${side === 'B' ? 'opt-xhcn' : 'opt-private'}`;
+    btn.disabled = !afford.ok;
     btn.setAttribute('data-event-side', side);
     btn.innerHTML = `
       <div class="opt-top">
@@ -557,14 +635,23 @@ function openEventModal(ev) {
         }</span>
       </div>
       <div class="opt-label">${opt.label}</div>
-      <div class="opt-desc">${opt.summary}</div>
+      <div class="opt-desc">${
+        afford.ok
+          ? opt.summary
+          : `⚠️ Thiếu ${afford.needed}tr Quỹ — Không đủ ngân sách thực hiện phương án này! Hãy chọn phương án còn lại.`
+      }</div>
     `;
     btn.addEventListener('click', () => {
       audio.ensureContext();
       const wasComplete = gameState.isStage3Complete();
-      gameState.chooseEvent(ev.id, side);
+      const res = gameState.chooseEvent(ev.id, side);
+      if (!res.ok) {
+        audio.playLocked();
+        return;
+      }
       audio.playBuild(side === 'B' ? 'xhcn' : 'private');
       el.eventModal.classList.add('hidden');
+      syncBackgroundInert();
       updateHud({ animateDelta: true });
       scene3d.triggerUpgradeFx(0, 0, side === 'B' ? 'xhcn' : 'private', {
         maxRadius: 5.8,
@@ -576,10 +663,13 @@ function openEventModal(ev) {
       }
       showToast(`✅ Đã chốt: **${opt.shortTag}**`, 5200);
     });
+    if (afford.ok && !firstEnabledBtn) firstEnabledBtn = btn;
     el.eventChoices.appendChild(btn);
   }
 
   el.eventModal.classList.remove('hidden');
+  syncBackgroundInert();
+  firstEnabledBtn?.focus();
 }
 
 function openStageModal(kind) {
@@ -604,6 +694,7 @@ function openStageModal(kind) {
     el.btnStageModalOk.textContent = cfg.nextButton;
   }
   el.stageModal.classList.remove('hidden');
+  syncBackgroundInert();
   el.btnStageModalOk.focus();
 }
 
@@ -631,6 +722,10 @@ function enterStage(stageId, showIntro = true) {
   } else {
     stageModalKind = null;
     el.stageModal.classList.add('hidden');
+    syncBackgroundInert();
+    if (scene3d.isFallback) {
+      showToast('⚠️ Trình duyệt đang tắt WebGL 3D — Bạn vẫn chơi đầy đủ bằng các nút điều khiển & xem Tổng kết!', 5500);
+    }
   }
 }
 
@@ -728,7 +823,7 @@ function updateHud({ animateDelta = false } = {}) {
 let worldLabelsHidden = false;
 
 function updateProjectedPins() {
-  if (mode === 'intro') {
+  if (mode === 'intro' || !el.summaryOverlay.classList.contains('hidden')) {
     if (!worldLabelsHidden) {
       el.worldLabels.classList.add('hidden');
       worldLabelsHidden = true;
@@ -1110,6 +1205,7 @@ function renderCapitalismLimits() {
   inspectBtn.addEventListener('click', () => {
     el.summaryOverlay.classList.add('hidden');
     el.peekControls.classList.remove('hidden');
+    syncBackgroundInert();
     selectedLotId = active.focusLotId;
     focusLimitItemInScene(active);
     showToast(`${active.icon} **${active.limitTitle}**: ${active.current}% (sàn ${active.floor}%) · Chạm nền để thu nhỏ`, 6000);
@@ -1181,6 +1277,8 @@ function showSummaryScreen(isDemo = false) {
 
   el.peekControls.classList.add('hidden');
   el.summaryOverlay.classList.remove('hidden');
+  syncBackgroundInert();
+  el.btnPeek3d?.focus();
   audio.playSuccess();
 }
 
@@ -1303,6 +1401,8 @@ function openReviewModal() {
   }
 
   el.reviewModal.classList.remove('hidden');
+  syncBackgroundInert();
+  el.btnCloseReview?.focus();
 }
 
 // Event bindings
@@ -1339,6 +1439,11 @@ el.btnStageModalOk.addEventListener('click', () => {
       enterStage(gameState.stageId + 1, true);
     } else {
       showSummaryScreen(false);
+    }
+  } else {
+    syncBackgroundInert();
+    if (scene3d.isFallback) {
+      showToast('⚠️ Trình duyệt đang tắt WebGL 3D — Bạn vẫn chơi đầy đủ bằng các nút điều khiển & xem Tổng kết!', 5500);
     }
   }
 });
@@ -1424,6 +1529,7 @@ el.btnHome.addEventListener('click', () => {
   el.summaryOverlay.classList.add('hidden');
   el.peekControls.classList.add('hidden');
   el.introOverlay.classList.remove('hidden');
+  syncBackgroundInert();
   gameState.buildDemoCompleteState();
   scene3d.syncWithGameState(gameState);
   scene3d.setShowcaseOrbit(true);
@@ -1432,6 +1538,7 @@ el.btnHome.addEventListener('click', () => {
 el.btnPeek3d.addEventListener('click', () => {
   el.summaryOverlay.classList.add('hidden');
   el.peekControls.classList.remove('hidden');
+  syncBackgroundInert();
   scene3d.setSelectedLot(null);
   scene3d.resetCamera();
   scene3d.setShowcaseOrbit(true);
@@ -1442,12 +1549,20 @@ el.btnReopenSummary.addEventListener('click', () => {
   scene3d.setSelectedLot(null);
   el.peekControls.classList.add('hidden');
   el.summaryOverlay.classList.remove('hidden');
+  syncBackgroundInert();
+  el.btnPeek3d?.focus();
 });
 
 el.btnSummaryHome.addEventListener('click', () => el.btnHome.click());
 el.btnOpenReview.addEventListener('click', openReviewModal);
-el.btnCloseReview.addEventListener('click', () => el.reviewModal.classList.add('hidden'));
-el.btnCloseReviewBottom.addEventListener('click', () => el.reviewModal.classList.add('hidden'));
+el.btnCloseReview.addEventListener('click', () => {
+  el.reviewModal.classList.add('hidden');
+  syncBackgroundInert();
+});
+el.btnCloseReviewBottom.addEventListener('click', () => {
+  el.reviewModal.classList.add('hidden');
+  syncBackgroundInert();
+});
 el.btnReplayS3.addEventListener('click', () => enterStage(3, true));
 el.btnReplayAll.addEventListener('click', () => enterStage(1, true));
 
@@ -1465,6 +1580,7 @@ document.addEventListener('keydown', (ev) => {
     heldNavKeys.clear();
     if (!el.reviewModal.classList.contains('hidden')) {
       el.reviewModal.classList.add('hidden');
+      syncBackgroundInert();
       return;
     }
     if (!el.lotDrawer.classList.contains('hidden')) {
@@ -1523,16 +1639,18 @@ document.addEventListener('keydown', (ev) => {
 let lastTs = null;
 function tick(ts) {
   if (lastTs === null) lastTs = ts;
-  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+  const rawDt = Math.max(0.001, (ts - lastTs) / 1000);
+  const animDt = Math.min(0.05, rawDt);
+  const simDt = Math.min(0.5, rawDt);
   lastTs = ts;
 
   if (mode === 'play' && stageModalKind === null && !gameState.pendingEvent) {
     if (gameState.stageId === 1) {
-      gameState.stepStage1(dt);
+      gameState.stepStage1(simDt);
       updateHud();
     } else if (gameState.stageId === 2) {
       const prevPhase = gameState.stage2Phase;
-      gameState.stepStage2(dt);
+      gameState.stepStage2(simDt);
       if (gameState.stage2Phase !== prevPhase) {
         announceStage2Wave(gameState.stage2Phase);
         updateHud({ animateDelta: true });
@@ -1544,9 +1662,9 @@ function tick(ts) {
 
   if (heldNavKeys.size > 0) {
     scene3d.setShowcaseOrbit(false);
-    scene3d.applyKeyboardNav(heldNavKeys, dt);
+    scene3d.applyKeyboardNav(heldNavKeys, animDt);
   }
-  scene3d.update(gameState, dt);
+  scene3d.update(gameState, animDt);
   updateProjectedPins();
   requestAnimationFrame(tick);
 }
@@ -1568,6 +1686,7 @@ if (demoParam === 'summary' || demoParam === 'debate') {
   gameState.buildDemoCompleteState();
   scene3d.syncWithGameState(gameState);
   scene3d.setShowcaseOrbit(true);
+  syncBackgroundInert();
 }
 
 window.__campusApp = {

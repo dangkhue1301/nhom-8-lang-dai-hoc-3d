@@ -250,7 +250,13 @@ export class CampusScene3D {
         era: 'modern',
         name: 'Cổng Chào ĐHQG-HCM · Làng ĐH',
         desc: 'Cửa ngõ chính vào Khu Đô Thị Đại Học Quốc Gia',
-        box: new THREE.Box3(new THREE.Vector3(-27.5, 0, -6.5), new THREE.Vector3(-23.5, 6.2, 5.2)),
+        // Solid sub-boxes only (pillars, guard booth & overhead span) — leave open roadway arch clickable through!
+        boxes: [
+          new THREE.Box3(new THREE.Vector3(-26.8, 0, -4.55), new THREE.Vector3(-23.9, 5.0, -2.85)),
+          new THREE.Box3(new THREE.Vector3(-26.8, 0, 2.85), new THREE.Vector3(-23.9, 5.0, 4.55)),
+          new THREE.Box3(new THREE.Vector3(-25.3, 0, -6.3), new THREE.Vector3(-23.5, 2.4, -4.3)),
+          new THREE.Box3(new THREE.Vector3(-26.9, 4.45, -5.0), new THREE.Vector3(-25.1, 5.8, 5.0))
+        ],
         focusPos: [-25.8, 2.5, 0],
         radius: 14.5,
         mobileRadius: 18.5,
@@ -334,7 +340,10 @@ export class CampusScene3D {
         era: 'metro_done',
         name: 'Ga Đại Học Quốc Gia · Metro Số 1',
         desc: 'Hạ tầng giao thông công cộng hiện đại kết nối Làng ĐH với trung tâm TP.HCM',
-        box: new THREE.Box3(new THREE.Vector3(-7.5, 0, 13.0), new THREE.Vector3(7.5, 8.2, 19.6)),
+        boxes: [
+          new THREE.Box3(new THREE.Vector3(-7.2, 4.1, 13.5), new THREE.Vector3(7.2, 8.0, 19.5)),
+          new THREE.Box3(new THREE.Vector3(-6.7, 0, 10.2), new THREE.Vector3(-4.6, 4.9, 15.6))
+        ],
         focusPos: [0, 4.2, 16.2],
         radius: 16.5,
         mobileRadius: 22.0,
@@ -370,7 +379,11 @@ export class CampusScene3D {
         era: 'baocap',
         name: 'Cổng Khu Đại Học Thủ Đức (Bao Cấp)',
         desc: 'Cổng gạch ngói thời kỳ trước Đổi mới 1986',
-        box: new THREE.Box3(new THREE.Vector3(-27.0, 0, -4.2), new THREE.Vector3(-24.5, 4.8, 4.2)),
+        boxes: [
+          new THREE.Box3(new THREE.Vector3(-26.5, 0, -4.0), new THREE.Vector3(-25.1, 3.9, -2.6)),
+          new THREE.Box3(new THREE.Vector3(-26.5, 0, 2.6), new THREE.Vector3(-25.1, 3.9, 4.0)),
+          new THREE.Box3(new THREE.Vector3(-26.3, 3.65, -3.9), new THREE.Vector3(-25.3, 4.6, 3.9))
+        ],
         focusPos: [-25.8, 2.0, 0],
         radius: 13.0,
         mobileRadius: 17.0,
@@ -1360,31 +1373,31 @@ export class CampusScene3D {
       let stepDist = w.speed * safeDt;
       const zWorldPre = w.pos - 2.5;
       const zApp = zWorldPre * w.dir;
-      const committedCrossing = w.axis !== 'ew' && zApp > -4.16 && zApp < 4.22;
+      const committedCrossing = w.axis !== 'ew' && zApp > -4.52 && zApp < 4.55;
 
       // Crosswalk signal + physical vehicle & near-side sidewalk gap compliance!
-      // Wait at promenade edge (zApp ≈ -4.25, cleanly outside ew sidewalk |z| <= 3.83 & roadway |z| <= 2.75!)
-      // Strictly acyclic right-of-way: once an ns_outer walker commits past -4.16, they NEVER yield to ew walkers.
+      // Wait at promenade edge (zApp ≈ -4.60, cleanly outside ew sidewalk roundabout arc |z| <= 3.92 -> >=0.65m separation!)
+      // Strictly acyclic right-of-way: once an ns_outer walker commits past -4.52, they NEVER yield to ew walkers.
       if (w.axis !== 'ew') {
-        if (zApp > -5.0 && zApp <= -4.16) {
+        if (zApp > -5.35 && zApp <= -4.52) {
           const crossX = w.laneCoord;
           let nearSidewalkBusy = false;
           for (let j = 0; j < walkers.length; j += 1) {
             const ew = walkers[j];
             if (ew.axis !== 'ew' || ew.laneCoord * zWorldPre <= 0) continue;
             const ewRel = (crossX - ew.pos) * ew.dir;
-            if (ewRel > -0.42 && ewRel < 0.72) {
+            if (ewRel > -0.45 && ewRel < 0.72) {
               nearSidewalkBusy = true;
               break;
             }
           }
           if (nsCrosswalkStop || nearSidewalkBusy || this.isCrosswalkOccupiedForWalker(crossX, avenueVehicles, !isBaoCap)) {
-            stepDist *= THREE.MathUtils.clamp((-4.25 - zApp) / 0.75, 0, 1);
-            if (zApp >= -4.25) stepDist = 0;
+            stepDist *= THREE.MathUtils.clamp((-4.6 - zApp) / 0.75, 0, 1);
+            if (zApp >= -4.6) stepDist = 0;
           }
         } else if (committedCrossing) {
           // Briskly clear sidewalk & asphalt crosswalk without ever stalling in the corner!
-          stepDist *= 1.42;
+          stepDist *= 1.48;
         }
       }
 
@@ -1408,8 +1421,8 @@ export class CampusScene3D {
           const oPose = this._walkerPoseScratch[j];
           const ozApp = (other.pos - 2.5) * other.dir;
           const zToEw = (pose.z - oPose.z) * other.dir;
-          // Yield cleanly before crossX ONLY for committed ns_outer walkers (ozApp > -4.08); accelerate if already inside!
-          if (ozApp > -4.08 && ozApp < 4.24 && zToEw > -0.38 && zToEw < 1.95) {
+          // Yield cleanly before crossX ONLY for committed ns_outer walkers (ozApp > -4.44); accelerate if already inside!
+          if (ozApp > -4.44 && ozApp < 4.55 && zToEw > -0.38 && zToEw < 2.2) {
             const fwdX = (oPose.x - pose.x) * w.dir;
             if (fwdX >= 0.38 && fwdX < 1.25) {
               if (fwdX <= 0.54) stepDist = 0;
@@ -1769,7 +1782,7 @@ export class CampusScene3D {
       // Stage 2 & Stage 3 (Modern Làng ĐH Thủ Đức — Multi-Lane Concentric Roundabout & Physical Yielding!)
       const ewLocalT = (sigT + 5) % 10;
       const ewVehStop = ewLocalT >= 4.45; // E-W vehicles stop at crosswalk stop-lines on Amber + Red
-      const nsPedStop = sigT >= 3.75 || sigT < 0.75; // Generous 3.0s walk window + clean clearance before E-W green!
+      const nsPedStop = sigT >= 4.15 || sigT < 0.55; // 3.6s walk window + 0.85s clean clearance before E-W green!
 
       const sev = state.getTrafficSeverity();
       const visibleBikes = Math.max(10, Math.round(10 + sev * 14));
@@ -1835,7 +1848,9 @@ export class CampusScene3D {
 
         const limit = m.axis === 'highway' ? 35 : 33;
         const loopLen = limit * 2;
-        let dist = m.baseSpeed * (m.axis === 'highway' ? 1.0 : speedFactor) * safeDt;
+        const clearingIntersection = m.axis === 'ew' && ewVehStop && Math.abs(m.pos) < 8.15;
+        const motoSpeedFactor = clearingIntersection ? Math.max(speedFactor, 0.72) : speedFactor;
+        let dist = m.baseSpeed * (m.axis === 'highway' ? 1.0 : motoSpeedFactor) * safeDt;
 
         // Stop before zebra crosswalk (x = ±6.4) when E-W signal is red OR when a pedestrian is crossing!
         if (m.axis === 'ew') {
@@ -1891,7 +1906,9 @@ export class CampusScene3D {
       for (const bus of this.buses) {
         bus.mesh.visible = busesActive;
         if (busesActive) {
-          const curBusSpeed = bus.speed * (bus.onHighway ? 1.0 : Math.max(0.42, speedFactor));
+          const busClearing = !bus.onHighway && ewVehStop && Math.abs(bus.x) < 9.55;
+          const busRate = bus.onHighway ? 1.0 : Math.max(busClearing ? 0.72 : 0.42, speedFactor);
+          const curBusSpeed = bus.speed * busRate;
           let dist = curBusSpeed * safeDt;
           if (!bus.onHighway) {
             if (ewVehStop) {
@@ -1928,7 +1945,9 @@ export class CampusScene3D {
       }
 
       for (const car of this.modernCars) {
-        const curSpeed = car.speed * (car.onHighway ? 1.0 : speedFactor);
+        const carClearing = !car.onHighway && ewVehStop && Math.abs(car.x) < 8.95;
+        const carRate = car.onHighway ? 1.0 : carClearing ? Math.max(speedFactor, 0.72) : speedFactor;
+        const curSpeed = car.speed * carRate;
         let dist = curSpeed * safeDt;
         if (!car.onHighway) {
           if (ewVehStop) {
@@ -2273,11 +2292,16 @@ export class CampusScene3D {
     for (let i = 0; i < this.landmarkPickBoxes.length; i += 1) {
       const lm = this.landmarkPickBoxes[i];
       if (!this.isLandmarkActive(lm)) continue;
-      if (this.raycaster.ray.intersectBox(lm.box, this._tmpHit)) {
-        const dSq = this._tmpHit.distanceToSquared(this.camera.position);
-        if (dSq < closestDistSq) {
-          closestDistSq = dSq;
-          closest = lm;
+      const boxes = lm.boxes || [lm.box];
+      for (let bIdx = 0; bIdx < boxes.length; bIdx += 1) {
+        const box = boxes[bIdx];
+        if (!box) continue;
+        if (this.raycaster.ray.intersectBox(box, this._tmpHit)) {
+          const dSq = this._tmpHit.distanceToSquared(this.camera.position);
+          if (dSq < closestDistSq) {
+            closestDistSq = dSq;
+            closest = lm;
+          }
         }
       }
     }
@@ -2317,6 +2341,14 @@ export class CampusScene3D {
     this.canvas.addEventListener('pointerdown', this.onPointerDownBound);
 
     this.onPointerMoveBound = (ev) => {
+      if (this.isDragging && ev.pointerType === 'mouse' && ev.buttons === 0) {
+        this.activePointers.clear();
+        this.prevPinchDist = null;
+        this.isDragging = false;
+        this.lastDragPos = null;
+        this.pointerDownPos = null;
+        return;
+      }
       if (this.activePointers.has(ev.pointerId)) {
         this.activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       }
@@ -2363,6 +2395,7 @@ export class CampusScene3D {
     this.canvas.addEventListener('pointermove', this.onPointerMoveBound);
 
     this.onEndPointerBound = (ev) => {
+      if (!this.activePointers.has(ev.pointerId)) return;
       const wasSingle = this.activePointers.size === 1;
       this.activePointers.delete(ev.pointerId);
       if (this.activePointers.size < 2) {
@@ -2375,7 +2408,7 @@ export class CampusScene3D {
       if (wasSingle && this.pointerDownPos) {
         const dist = Math.hypot(ev.clientX - this.pointerDownPos.x, ev.clientY - this.pointerDownPos.y);
         this.pointerDownPos = null;
-        if (dist < 10 && ev.button === 0) {
+        if (ev.target === this.canvas && dist < 10 && ev.button === 0) {
           const lotId = this.pickLotAtClientPos(ev.clientX, ev.clientY);
           if (lotId && this.onLotClick) {
             this.onLotClick(lotId);
@@ -2391,8 +2424,17 @@ export class CampusScene3D {
       }
     };
 
-    this.canvas.addEventListener('pointerup', this.onEndPointerBound);
-    this.canvas.addEventListener('pointercancel', this.onEndPointerBound);
+    window.addEventListener('pointerup', this.onEndPointerBound);
+    window.addEventListener('pointercancel', this.onEndPointerBound);
+
+    this.onBlurBound = () => {
+      this.activePointers.clear();
+      this.prevPinchDist = null;
+      this.isDragging = false;
+      this.lastDragPos = null;
+      this.pointerDownPos = null;
+    };
+    window.addEventListener('blur', this.onBlurBound);
 
     this.onWheelBound = (ev) => {
       ev.preventDefault();
@@ -2404,11 +2446,12 @@ export class CampusScene3D {
 
   dispose() {
     window.removeEventListener('resize', this.onResizeBound);
+    window.removeEventListener('pointerup', this.onEndPointerBound);
+    window.removeEventListener('pointercancel', this.onEndPointerBound);
+    window.removeEventListener('blur', this.onBlurBound);
     this.canvas.removeEventListener('contextmenu', this.onContextMenuBound);
     this.canvas.removeEventListener('pointerdown', this.onPointerDownBound);
     this.canvas.removeEventListener('pointermove', this.onPointerMoveBound);
-    this.canvas.removeEventListener('pointerup', this.onEndPointerBound);
-    this.canvas.removeEventListener('pointercancel', this.onEndPointerBound);
     this.canvas.removeEventListener('wheel', this.onWheelBound);
     this.clearParticles();
     if (this.lotModelCache) {

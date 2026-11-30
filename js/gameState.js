@@ -141,7 +141,7 @@ export class CampusGameState {
   // ---------------- STAGE 1 ----------------
   stepStage1(dt) {
     if (this.stageId !== 1) return;
-    const safeDt = Math.min(Math.max(dt, 0), 0.1);
+    const safeDt = Math.min(Math.max(dt, 0), 0.5);
     this.elapsed += safeDt;
 
     // Student arrival accelerates slightly so queue visibly grows
@@ -184,10 +184,10 @@ export class CampusGameState {
   // ---------------- STAGE 2 ----------------
   stepStage2(dt) {
     if (this.stageId !== 2 || this.stage2Paused || this.stage2Phase >= 3) return;
-    const safeDt = Math.min(Math.max(dt, 0), 0.1);
+    const safeDt = Math.min(Math.max(dt, 0), 0.5);
     this.elapsed += safeDt;
 
-    const targetPhase = Math.min(3, Math.floor(this.elapsed / STAGE2_WAVE_INTERVAL));
+    const targetPhase = Math.min(3, Math.floor((this.elapsed + 1e-6) / STAGE2_WAVE_INTERVAL));
     while (this.stage2Phase < targetPhase) {
       this.applyStage2Wave(this.stage2Phase + 1);
     }
@@ -365,6 +365,21 @@ export class CampusGameState {
     return null;
   }
 
+  canAffordEventChoice(eventId, side) {
+    const ev = EVENTS.find((e) => e.id === eventId);
+    if (!ev) return { ok: false, reason: 'unknown' };
+    const chosenSide = side === 'B' ? 'B' : 'A';
+    const preview = this.previewStage3Budget(null, null, eventId, chosenSide);
+    if (preview.rawBudget < 0) {
+      return {
+        ok: false,
+        reason: 'budget',
+        needed: Math.ceil(-preview.rawBudget)
+      };
+    }
+    return { ok: true, resultingBudget: preview.rawBudget };
+  }
+
   chooseEvent(eventId, side) {
     if (this.stageId !== 3) return { ok: false, reason: 'wrong_stage' };
     const ev = EVENTS.find((e) => e.id === eventId);
@@ -372,6 +387,10 @@ export class CampusGameState {
     if (this.eventChoices[eventId]) return { ok: false, reason: 'already_resolved' };
 
     const chosenSide = side === 'B' ? 'B' : 'A';
+    const afford = this.canAffordEventChoice(eventId, chosenSide);
+    if (!afford.ok) {
+      return afford;
+    }
     const opt = chosenSide === 'B' ? ev.optionB : ev.optionA;
 
     this.eventChoices[eventId] = chosenSide;
@@ -416,14 +435,25 @@ export class CampusGameState {
     const e = this.metrics.economy;
     const s = this.metrics.studentLife;
     const unlockedCount = this.getUnlockedList().length;
+    const limits = this.getCapitalismLimitsReport();
 
     if (e >= 80 && s >= 80 && unlockedCount >= 5) {
+      if (limits.allSolved && !limits.governanceCompromised) {
+        return {
+          tier: 'KIỂU MẪU · ĐỊNH HƯỚNG XHCN',
+          badgeClass: 'tier-s',
+          title: 'Làng Đại Học Kiểu Mẫu Hài Hòa',
+          summary:
+            'Bạn kết hợp hiệu quả động lực thị trường với KTX công, chuẩn An toàn Thực phẩm, Xe buýt 3.000đ và Học bổng: Kinh tế bứt phá song hành cùng Đời sống SV (các giới hạn CNTB đã hạ về sát mức sàn — xem mục Giải đáp bên dưới).'
+        };
+      }
       return {
-        tier: 'KIỂU MẪU · ĐỊNH HƯỚNG XHCN',
-        badgeClass: 'tier-s',
-        title: 'Làng Đại Học Kiểu Mẫu Hài Hòa',
-        summary:
-          'Bạn kết hợp hiệu quả động lực thị trường với KTX công, chuẩn An toàn Thực phẩm, Xe buýt 3.000đ và Học bổng: Kinh tế bứt phá song hành cùng Đời sống SV (các giới hạn CNTB đã hạ về sát mức sàn — xem mục Giải đáp bên dưới).'
+        tier: 'TĂNG TRƯỞNG TỐT · CẦN SIẾT QUẢN TRỊ',
+        badgeClass: 'tier-a',
+        title: 'Phố Đẹp Nhưng Quản Trị Chưa Trọn Vẹn',
+        summary: limits.governanceCompromised
+          ? `Bạn đã mở đủ 5 đặc trưng, nhưng việc làm ngơ lợi ích nhóm đẩy cả 4 giới hạn CNTB tăng +15% (${limits.solvedCount}/4 sát sàn) — chứng minh hiệu quả phụ thuộc trực tiếp vào kỷ cương quản trị!`
+          : `Bạn đã mở đủ 5 đặc trưng, hiện mới kéo ${limits.solvedCount}/4 giới hạn CNTB về sát mức sàn (xem chi tiết bên dưới).`
       };
     }
 
