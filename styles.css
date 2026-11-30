@@ -33,6 +33,19 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+body.webgl-fallback {
+  background: radial-gradient(circle at 30% 20%, #38bdf8 0%, #1e5f8f 55%, #123c62 100%);
+}
+
+body.webgl-fallback.fallback-sunset {
+  background: radial-gradient(circle at 25% 25%, #f59e42 0%, #9a3412 52%, #1e1b4b 100%);
+}
+
+body.webgl-fallback #scene-canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .hidden {
   display: none !important;
 }

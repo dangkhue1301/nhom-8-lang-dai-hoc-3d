@@ -14,7 +14,7 @@ assert.ok(fs.existsSync(path.join(__dirname, 'vendor/three.core.js')), 'Missing 
 assert.ok(fs.statSync(path.join(__dirname, 'vendor/three.module.js')).size > 100000, 'Vendored Three.js looks empty');
 assert.equal(LOTS.length, 6, 'Should have 6 campus lots');
 assert.equal(CHARACTERISTICS.length, 5, 'Should have 5 Chapter 5 characteristics');
-assert.equal(EVENTS.length, 2, 'Should have 2 student situation events');
+assert.equal(EVENTS.length, 3, 'Should have 3 student situation events (including Lợi ích nhóm)');
 assert.ok(STAGES[1] && STAGES[2] && STAGES[3], 'Should define 3 stages');
 
 // 1. Test Stage 1 (Bao cấp): queue growth and serveCanteen milestone
@@ -62,6 +62,20 @@ assert.ok(STAGES[1] && STAGES[2] && STAGES[3], 'Should define 3 stages');
   console.log('Stage 2 verified:', { phase: g.stage2Phase, metrics: g.metrics });
 }
 
+// 2B. Test Stage 2 wall-clock FPS independence (10 FPS dt=0.1s & 5 FPS dt=0.2s must advance at 11s!)
+{
+  const g10 = new CampusGameState();
+  g10.initStage(2);
+  for (let i = 0; i < 110; i += 1) g10.stepStage2(0.1);
+  assert.equal(g10.stage2Phase, 1, `At 10 FPS after 11s real time, Stage 2 must reach phase 1, got ${g10.stage2Phase}`);
+
+  const g5 = new CampusGameState();
+  g5.initStage(2);
+  for (let i = 0; i < 55; i += 1) g5.stepStage2(0.2);
+  assert.equal(g5.stage2Phase, 1, `At 5 FPS after 11s real time, Stage 2 must reach phase 1, got ${g5.stage2Phase}`);
+  console.log('Stage 2 low-FPS clock parity verified:', { phase10fps: g10.stage2Phase, phase5fps: g5.stage2Phase });
+}
+
 // 3. Test Stage 3 Pure Private -> Tier Warn (rich economy, suffering students)
 {
   const g = new CampusGameState();
@@ -77,6 +91,11 @@ assert.ok(STAGES[1] && STAGES[2] && STAGES[3], 'Should define 3 stages');
   assert.ok(g.metrics.economy >= 80, `Private economy >= 80, got ${g.metrics.economy}`);
   assert.ok(g.metrics.studentLife <= 35, `Private studentLife <= 35, got ${g.metrics.studentLife}`);
   assert.equal(ending.badgeClass, 'tier-warn', `Expected tier-warn, got ${ending.badgeClass}`);
+  const privLimits = g.getCapitalismLimitsReport();
+  assert.equal(privLimits.solvedCount, 0, `Pure private must solve 0 capitalism limits, got ${privLimits.solvedCount}`);
+  assert.equal(privLimits.governanceCompromised, true, 'Choosing A on vested-interest event must mark governance compromised');
+  assert.ok(privLimits.avg > 60, `Pure private average must exceed 60%, got ${privLimits.avg}`);
+  assert.equal(privLimits.tierLabel, 'GIỚI HẠN TÁI XUẤT HIỆN');
   console.log('Stage 3 Pure Private verified:', { metrics: g.metrics, tier: ending.badgeClass });
 }
 
@@ -123,11 +142,75 @@ assert.ok(STAGES[1] && STAGES[2] && STAGES[3], 'Should define 3 stages');
 
   const ending = g.classifyEnding();
   assert.equal(ending.badgeClass, 'tier-s', `Expected tier-s, got ${ending.badgeClass}`);
+  const xhcnLimits = g.getCapitalismLimitsReport();
+  assert.equal(xhcnLimits.solvedCount, 4, `Balanced XHCN must solve all 4 capitalism limits, got ${xhcnLimits.solvedCount}`);
+  assert.equal(xhcnLimits.allSolved, true);
+  assert.deepEqual(
+    xhcnLimits.items.map((it) => it.current),
+    xhcnLimits.items.map((it) => it.floor),
+    'All 4 limits must stop at non-zero floor (25/30/20/30), never 0'
+  );
+  assert.ok(xhcnLimits.avg <= 35, `Expected balanced avg <= 35, got ${xhcnLimits.avg}`);
+  assert.equal(xhcnLimits.tierLabel, 'HẠN CHẾ HIỆU QUẢ · CHƯA TRIỆT ĐỂ');
   console.log('Stage 3 Balanced XHCN verified:', {
     metrics: g.metrics,
     unlocked: g.getUnlockedList().length,
+    limitsSolved: `${xhcnLimits.solvedCount}/${xhcnLimits.total}`,
+    floors: xhcnLimits.items.map((it) => it.current),
+    avg: xhcnLimits.avg,
     tier: ending.badgeClass
   });
+}
+
+// 5B. Test Balanced XHCN with Event 3 'A' (Lợi ích nhóm) -> +15 across all 4 limits & coherent Ending (NOT tier-s!)
+{
+  const g = new CampusGameState();
+  g.initStage(3);
+  for (const lid of ['jobs', 'housing', 'food', 'transit', 'study', 'welfare']) {
+    g.applyLotChoice(lid, 'xhcn');
+    if (g.pendingEvent) {
+      g.chooseEvent(g.pendingEvent.id, g.pendingEvent.id === 'ev-vested-interest' ? 'A' : 'B');
+    }
+  }
+  const lim = g.getCapitalismLimitsReport();
+  assert.equal(lim.governanceCompromised, true);
+  assert.deepEqual(
+    lim.items.map((it) => it.current),
+    [40, 45, 35, 45],
+    'Ignoring vested-interest event must add +15% to all 4 limits'
+  );
+  assert.equal(lim.tierLabel, 'HẠN CHẾ MỘT PHẦN');
+  const end = g.classifyEnding();
+  assert.notEqual(end.badgeClass, 'tier-s', 'Ending must NOT award tier-s when governance is compromised (0/4 at floor)');
+  assert.ok(!end.summary.includes('hạ về sát mức sàn'), 'Summary must not contradict 0/4 solved limits');
+  console.log('Stage 3 Vested Interest Twist verified:', {
+    values: lim.items.map((it) => it.current),
+    avg: lim.avg,
+    limitTier: lim.tierLabel,
+    endingBadge: end.badgeClass
+  });
+}
+
+// 5C. Test Stage 3 Event Budget Guard (housing: state 42 + food: state 34 + study: xhcn 16 => budget 8 < 12!)
+{
+  const g = new CampusGameState();
+  g.initStage(3);
+  assert.equal(g.applyLotChoice('housing', 'state').ok, true);
+  assert.equal(g.applyLotChoice('food', 'state').ok, true);
+  assert.equal(g.applyLotChoice('study', 'xhcn').ok, true);
+  assert.equal(g.metrics.budget, 8);
+  assert.equal(g.pendingEvent?.id, 'ev-rent-surge');
+  assert.equal(g.canAffordEventChoice('ev-rent-surge', 'B').ok, false);
+  const rej = g.chooseEvent('ev-rent-surge', 'B');
+  assert.equal(rej.ok, false);
+  assert.equal(rej.reason, 'budget');
+  assert.equal(rej.needed, 4);
+  assert.equal(g.metrics.budget, 8, 'Budget must remain 8tr after rejected event option B');
+  assert.equal(g.pendingEvent?.id, 'ev-rent-surge', 'Event must stay pending after rejected choice');
+  const acc = g.chooseEvent('ev-rent-surge', 'A');
+  assert.equal(acc.ok, true);
+  assert.equal(g.metrics.budget, 18);
+  console.log('Stage 3 Event Budget Guard verified:', { rejectedNeeded: rej.needed, budgetAfterA: g.metrics.budget });
 }
 
 // 6. Test buildDemoCompleteState snapshot across 3 stages

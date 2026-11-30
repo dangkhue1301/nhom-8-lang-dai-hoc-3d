@@ -9,6 +9,7 @@ Game mô phỏng **3D thật (Three.js)** gắn liền với đời sống sinh 
 4. **Click cận cảnh mọi tòa nhà & Giải đáp 4 giới hạn CNTB:** Chạm vào bất kỳ khu đất hoặc công trình nền nào (`Nhà Điều Hành ĐHQG`, `KTX Khu B`, `Cổng Chào`, `Hồ Đá`, `Ga Metro`…) để camera tiến sát quan sát; tại Tổng kết có bỏ phiếu nhanh và thanh mức độ **có vạch sàn (20–30%)** giải thích vì sao KTTT ĐHXHCN *khắc phục tốt nhưng chưa triệt để* trong thời kỳ quá độ.
 
 ## Đường dẫn nhanh khi thuyết trình
+- **Hướng dẫn người thuyết trình (kịch bản demo từng bước, dễ hiểu):** [HUONG_DAN_THUYET_TRINH.md](./HUONG_DAN_THUYET_TRINH.md)
 - Trang chính: `./`
 - Mở nhanh từng Chặng: `./?stage=1`, `./?stage=2`, `./?stage=3`
 - Mở thẳng Báo cáo Tổng kết mẫu: `./?demo=summary`

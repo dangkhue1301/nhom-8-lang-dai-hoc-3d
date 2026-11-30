@@ -494,6 +494,8 @@ try {
       let sample = null;
       const distMap = new Map();
       const prevPos = new Map();
+      const waitFramesMap = new Map();
+      let maxWalkWaitFrames = 0;
       const trackTravel = (key, mesh) => {
         const px = mesh.position.x;
         const pz = mesh.position.z;
@@ -503,6 +505,15 @@ try {
           // Ignore wrap-around teleport jumps (> 15m in one frame)
           if (step < 15) {
             distMap.set(key, (distMap.get(key) || 0) + step);
+            if (key.includes('Walk')) {
+              if (step < 0.002) {
+                const wf = (waitFramesMap.get(key) || 0) + 1;
+                waitFramesMap.set(key, wf);
+                if (wf > maxWalkWaitFrames) maxWalkWaitFrames = wf;
+              } else {
+                waitFramesMap.set(key, 0);
+              }
+            }
           }
         } else {
           distMap.set(key, 0);
@@ -604,6 +615,7 @@ try {
         pedPed,
         minVehDist: Number(minVehDist.toFixed(2)),
         minWalkDist: Number(minWalkDist.toFixed(2)),
+        maxWalkWaitSec: Number((maxWalkWaitFrames * 0.05).toFixed(2)),
         slowestActor,
         sample
       };
@@ -614,20 +626,20 @@ try {
     gameState.queueCount = 14;
     const s1 = auditStageFrames(300);
 
-    // Audit Stage 2 at peak congestion (Phase 3 -> all 24 motorbikes + slow speedFactor, 320 frames = 16s)
+    // Audit Stage 2 at peak congestion (Phase 3 -> all 24 motorbikes + slow speedFactor, 600 frames = 30s across 3 signal cycles)
     enterStage(2, false);
     gameState.advanceStage2Phase();
     gameState.advanceStage2Phase();
     gameState.advanceStage2Phase();
-    const s2 = auditStageFrames(320);
+    const s2 = auditStageFrames(600);
 
-    // Audit Stage 3 UNUPGRADED / PARTIAL (2/6 built — exact state from user bug report! 320 frames = 16s)
+    // Audit Stage 3 UNUPGRADED / PARTIAL (2/6 built — exact state from user bug report! 720 frames = 36s across >3 signal cycles)
     enterStage(3, false);
     gameState.applyLotChoice('jobs', 'xhcn');
     gameState.applyLotChoice('welfare', 'xhcn');
     if (gameState.pendingEvent) gameState.chooseEvent(gameState.pendingEvent.id, 'B');
     scene3d.syncWithGameState(gameState);
-    const s3Partial = auditStageFrames(320);
+    const s3Partial = auditStageFrames(720);
 
     // Restore Stage 3 full XHCN build & audit 320 frames (16s > 1.5x full 10s signal cycle)
     enterStage(3, false);
@@ -660,8 +672,10 @@ try {
     assert.equal(res.vehVeh, 0, `${label} vehicle-vehicle collisions: ${JSON.stringify(res)}`);
     assert.equal(res.pedPed, 0, `${label} pedestrian-pedestrian collisions: ${JSON.stringify(res)}`);
     const minExpectedVeh = label === 's2' ? 3.5 : 10.0;
+    const minExpectedWalk = label === 's3Partial' ? 10.0 : 4.0;
     assert.ok(res.minVehDist >= minExpectedVeh, `${label} vehicle deadlock detected! minVehDist=${res.minVehDist} (${res.slowestActor})`);
-    assert.ok(res.minWalkDist >= 4.0, `${label} walker deadlock detected! minWalkDist=${res.minWalkDist}`);
+    assert.ok(res.minWalkDist >= minExpectedWalk, `${label} walker deadlock detected! minWalkDist=${res.minWalkDist}`);
+    assert.ok(res.maxWalkWaitSec < 12.0, `${label} walker waited too long: ${res.maxWalkWaitSec}s`);
   }
 
   // Measure actual rendered canvas brightness by drawing WebGL canvas onto a 2D sampling canvas
@@ -784,6 +798,119 @@ try {
   await sleep(200);
   await snap('shot_s3_sunset.png');
 
+  // 4C. Verify .lot-pin hover stability (zero jump/oscillation!), close-up building click zoom, landmark zoom & limits UI!
+  await evaluate(`(() => {
+    const { enterStage, scene3d, gameState } = window.__campusApp;
+    if (scene3d.timeOfDay === 'sunset') window.__campusApp.toggleTimeOfDay();
+    enterStage(2, false);
+    scene3d.resetCamera();
+    scene3d.curOrbit.azimuth = scene3d.defaultOrbit.azimuth;
+    scene3d.curOrbit.polar = scene3d.defaultOrbit.polar;
+    scene3d.curOrbit.radius = scene3d.defaultOrbit.radius;
+    scene3d.curOrbit.target.copy(scene3d.defaultOrbit.target);
+    scene3d.update(gameState, 0.016);
+  })()`);
+  await sleep(120);
+
+  const pinRectBefore = await evaluate(`(() => {
+    const pin = document.querySelector('[data-lot-pin="transit"]');
+    const r = pin.getBoundingClientRect();
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5, w: r.width, h: r.height };
+  })()`);
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: pinRectBefore.x,
+    y: pinRectBefore.y
+  });
+  await sleep(220);
+  const pinRectAfter = await evaluate(`(() => {
+    const pin = document.querySelector('[data-lot-pin="transit"]');
+    const r = pin.getBoundingClientRect();
+    const card = pin.querySelector('.lot-pin-card');
+    const cr = card ? card.getBoundingClientRect() : r;
+    return {
+      x: r.left + r.width * 0.5,
+      y: r.top + r.height * 0.5,
+      cardHovered: pin.matches(':hover'),
+      cardW: cr.width
+    };
+  })()`);
+  const pinShift = Math.hypot(pinRectAfter.x - pinRectBefore.x, pinRectAfter.y - pinRectBefore.y);
+  console.log('Lot-Pin Hover Stability Check:', { pinRectBefore, pinRectAfter, pinShift: Number(pinShift.toFixed(3)) });
+  assert.ok(pinShift < 0.5, `Hovered .lot-pin must stay anchored (<0.5px shift), got ${pinShift}px`);
+
+  // Move mouse away before testing click zoom
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 20, y: 20 });
+
+  const zoomChecks = await evaluate(`(() => {
+    const { enterStage, handleLotClick, handleLandmarkClick, handleGroundClick, scene3d, gameState } = window.__campusApp;
+    enterStage(1, false);
+    scene3d.update(gameState, 0.016);
+    handleLotClick('housing');
+    for (let i = 0; i < 20; i++) scene3d.update(gameState, 0.05);
+    const s1Lot = {
+      radius: Number(scene3d.targetOrbit.radius.toFixed(2)),
+      targetX: scene3d.targetOrbit.target.x,
+      targetZ: scene3d.targetOrbit.target.z
+    };
+
+    enterStage(2, false);
+    scene3d.update(gameState, 0.016);
+    handleLotClick('transit');
+    for (let i = 0; i < 20; i++) scene3d.update(gameState, 0.05);
+    const s2Lot = {
+      radius: Number(scene3d.targetOrbit.radius.toFixed(2)),
+      targetX: scene3d.targetOrbit.target.x,
+      targetZ: scene3d.targetOrbit.target.z
+    };
+
+    enterStage(3, false);
+    scene3d.update(gameState, 0.016);
+    handleLotClick('food');
+    for (let i = 0; i < 30; i++) scene3d.update(gameState, 0.05);
+    const s3Lot = {
+      radius: Number(scene3d.targetOrbit.radius.toFixed(2)),
+      curRadius: Number(scene3d.curOrbit.radius.toFixed(2)),
+      targetX: scene3d.targetOrbit.target.x,
+      targetZ: scene3d.targetOrbit.target.z,
+      drawerOpen: !document.getElementById('lot-drawer').classList.contains('hidden')
+    };
+
+    // Click landmark (Nhà Điều Hành ĐHQG) -> closes drawer and zooms to admin building!
+    const adminLm = scene3d.landmarkPickBoxes.find((l) => l.id === 'admin');
+    handleLandmarkClick(adminLm);
+    for (let i = 0; i < 30; i++) scene3d.update(gameState, 0.05);
+    const lmZoom = {
+      focusedLandmarkId: scene3d.focusedLandmarkId,
+      radius: Number(scene3d.targetOrbit.radius.toFixed(2)),
+      targetZ: scene3d.targetOrbit.target.z,
+      drawerOpen: !document.getElementById('lot-drawer').classList.contains('hidden')
+    };
+
+    // Ground click resets back to campus overview
+    handleGroundClick();
+    const afterGroundReset = {
+      focusedLandmarkId: scene3d.focusedLandmarkId,
+      selectedLotId: scene3d.selectedLotId,
+      radius: Number(scene3d.targetOrbit.radius.toFixed(2))
+    };
+
+    // Zoom back to Stage 3 food lot briefly so screenshot check can capture close-up if --screenshots
+    handleLotClick('food');
+    for (let i = 0; i < 35; i++) scene3d.update(gameState, 0.05);
+    return { s1Lot, s2Lot, s3Lot, lmZoom, afterGroundReset };
+  })()`);
+  console.log('Close-Up Click Zoom & Landmark Check:', zoomChecks);
+  assert.ok(zoomChecks.s1Lot.radius <= 13.5, `Stage 1 lot click must zoom close (<=13.5), got ${zoomChecks.s1Lot.radius}`);
+  assert.ok(zoomChecks.s2Lot.radius <= 13.5, `Stage 2 lot click must zoom close (<=13.5), got ${zoomChecks.s2Lot.radius}`);
+  assert.ok(zoomChecks.s3Lot.radius <= 16.5 && zoomChecks.s3Lot.drawerOpen, `Stage 3 lot click must frame cleanly above drawer (<=16.5) & open drawer`);
+  assert.equal(zoomChecks.lmZoom.focusedLandmarkId, 'admin');
+  assert.equal(zoomChecks.lmZoom.drawerOpen, false, 'Landmark click should dismiss open lot drawer');
+  assert.ok(zoomChecks.lmZoom.targetZ < -18, 'Admin landmark click should center camera on Nhà Điều Hành');
+  assert.equal(zoomChecks.afterGroundReset.focusedLandmarkId, null);
+  assert.ok(zoomChecks.afterGroundReset.radius >= 35, 'Ground click should reset camera back to overview');
+  await snap('shot_closeup_clicked_building.png');
+
   // Capture UI Theory Typography & Upgrade FX Showcase Shots when --screenshots is passed
   if (captureShapes) {
     await evaluate(`(() => {
@@ -805,6 +932,13 @@ try {
     await snap('shot_ui_summary_theory.png');
 
     await evaluate(`(() => {
+      document.querySelector('[data-poll-id="partial"]')?.click();
+      document.getElementById('limits-section')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    })()`);
+    await sleep(140);
+    await snap('shot_ui_debate_limits.png');
+
+    await evaluate(`(() => {
       document.getElementById('btn-open-review').click();
     })()`);
     await sleep(180);
@@ -812,16 +946,45 @@ try {
     await evaluate(`document.getElementById('btn-close-review').click();`);
   }
 
+  // Verify Summary 4 Capitalism Limits interactive tabs + Poll + Floor markers + Review debate table work cleanly
+  const limitsUiCheck = await evaluate(`(() => {
+    window.__campusApp.showSummaryScreen(true);
+    document.querySelector('[data-poll-id="partial"]')?.click();
+    const answerPoints = document.querySelectorAll('#limits-poll .answer-points-list li').length;
+    const tabs = document.querySelectorAll('#sum-limits-grid [role="tab"]');
+    const floorTicks = document.querySelectorAll('#sum-limits-grid .limit-mini-floor').length;
+    const badge = document.getElementById('sum-limits-count')?.textContent || '';
+    if (tabs[3]) tabs[3].click();
+    const afterClickFocus = window.__campusApp.scene3d.selectedLotId;
+    const detailHeading = document.querySelector('#sum-limit-detail h3')?.textContent || '';
+    document.getElementById('btn-open-review').click();
+    const debateRows = document.querySelectorAll('#review-body .debate-table tbody tr').length;
+    document.getElementById('btn-close-review').click();
+    return { tabCount: tabs.length, floorTicks, answerPoints, badge, afterClickFocus, detailHeading, debateRows };
+  })()`);
+  console.log('Capitalism Limits & Debate Table UI Check:', limitsUiCheck);
+  assert.equal(limitsUiCheck.tabCount, 4, 'Must render 4 capitalism limit tabs');
+  assert.equal(limitsUiCheck.floorTicks, 4, 'Must render 4 floor markers on mini bars');
+  assert.equal(limitsUiCheck.answerPoints, 3, 'Poll vote must reveal 3 concise answer points');
+  assert.ok(limitsUiCheck.badge.includes('4/4'), `Expected 4/4 badge, got ${limitsUiCheck.badge}`);
+  assert.equal(limitsUiCheck.afterClickFocus, 'welfare', 'Clicking 4th limit tab should focus welfare lot');
+  assert.equal(limitsUiCheck.debateRows, 4, 'Review modal debate table must have 4 rows');
+
   // 5. Stage-Switching GPU Memory Leak Stress Check (10 full cycles across all lot variants)
   const leakCheck = await evaluate(`(() => {
     const { scene3d, enterStage, showSummaryScreen, gameState } = window.__campusApp;
     const lotIds = ['jobs', 'housing', 'food', 'transit', 'study', 'welfare'];
-    // Warm up every cached lot variant once (baocap/fenced, private, empty, state, xhcn)
+    // Frame entire campus & warm up every cached lot variant once (baocap/fenced, private, state, xhcn)
+    scene3d.setSelectedLot(null);
+    scene3d.resetCamera();
+    scene3d.curOrbit.radius = 55;
+    scene3d.targetOrbit.radius = 55;
     enterStage(1, false);
     scene3d.update(gameState, 0.016);
     enterStage(2, false);
     scene3d.update(gameState, 0.016);
     enterStage(3, false);
+    scene3d.triggerUpgradeFx(0, 0, 'xhcn');
     scene3d.update(gameState, 0.016);
     for (const variant of ['state', 'private', 'xhcn']) {
       gameState.baseMetrics.budget = 600;
@@ -832,6 +995,7 @@ try {
       scene3d.syncWithGameState(gameState);
       scene3d.update(gameState, 0.016);
     }
+    scene3d.clearParticles();
     const before = { ...scene3d.renderer.info.memory };
     for (let c = 0; c < 10; c++) {
       enterStage(1, false);
@@ -885,10 +1049,129 @@ try {
   assert.equal(mobileCheck.overflowX, false, 'Should have zero horizontal scroll overflow on 390px mobile');
   assert.ok(mobileCheck.mobileRadius > 45, 'Mobile portrait camera should pull back cleanly to frame campus');
 
+  // Test off-canvas pointer release + Cổng Chào hollow archway click-through + Summary Tab isolation!
+  await evaluate(`(() => {
+    window.__campusApp.enterStage(3, false);
+    const { scene3d, gameState } = window.__campusApp;
+    scene3d.resetCamera();
+    scene3d.curOrbit.azimuth = scene3d.defaultOrbit.azimuth;
+    scene3d.curOrbit.polar = scene3d.defaultOrbit.polar;
+    scene3d.curOrbit.radius = scene3d.defaultOrbit.radius;
+    scene3d.update(gameState, 0.016);
+  })()`);
+  const camBtnRect = await evaluate(`(() => {
+    const r = document.getElementById('btn-cam-reset').getBoundingClientRect();
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+  })()`);
+  const azBeforeOffCanvas = await evaluate(`window.__campusApp.scene3d.targetOrbit.azimuth`);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 700, y: 450, button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 740, y: 440, button: 'left', buttons: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: camBtnRect.x, y: camBtnRect.y, button: 'left', buttons: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: camBtnRect.x, y: camBtnRect.y, button: 'left', buttons: 0, clickCount: 1 });
+  const azAfterRelease = await evaluate(`window.__campusApp.scene3d.targetOrbit.azimuth`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 520, y: 380, button: 'none', buttons: 0 });
+  const offCanvasDragCheck = await evaluate(`({
+    isDragging: window.__campusApp.scene3d.isDragging,
+    azDeltaAfterReturn: Math.abs(window.__campusApp.scene3d.targetOrbit.azimuth - ${azAfterRelease})
+  })`);
+  console.log('Off-Canvas Drag Release Check:', { azBeforeOffCanvas, azAfterRelease, ...offCanvasDragCheck });
+  assert.equal(offCanvasDragCheck.isDragging, false, 'Releasing mouse over HUD button must clear isDragging');
+  assert.ok(offCanvasDragCheck.azDeltaAfterReturn < 1e-6, 'Camera must NOT keep rotating when moving back onto canvas');
+
+  const gateArchCheck = await evaluate(`(() => {
+    const { scene3d, gameState } = window.__campusApp;
+    scene3d.curOrbit.target.set(-26.0, 1.5, 0);
+    scene3d.targetOrbit.target.set(-26.0, 1.5, 0);
+    scene3d.curOrbit.azimuth = Math.PI / 2;
+    scene3d.targetOrbit.azimuth = Math.PI / 2;
+    scene3d.curOrbit.polar = 1.48;
+    scene3d.targetOrbit.polar = 1.48;
+    scene3d.curOrbit.radius = 14.0;
+    scene3d.targetOrbit.radius = 14.0;
+    scene3d.update(gameState, 0.016);
+    const roadProj = scene3d.projectWorldPoint(-26.0, 1.5, 0);
+    const beamProj = scene3d.projectWorldPoint(-26.0, 5.1, 0);
+    const hitRoadThroughArch = scene3d.pickLandmarkAtClientPos(roadProj.x, roadProj.y);
+    const hitTopBeam = scene3d.pickLandmarkAtClientPos(beamProj.x, beamProj.y);
+    return {
+      hitRoadId: hitRoadThroughArch ? hitRoadThroughArch.id : null,
+      hitBeamId: hitTopBeam ? hitTopBeam.id : null
+    };
+  })()`);
+  console.log('Cổng Chào Archway Raycast Check:', gateArchCheck);
+  assert.equal(gateArchCheck.hitRoadId, null, 'Clicking open roadway through Cổng Chào must NOT pick gate');
+  assert.equal(gateArchCheck.hitBeamId, 'gate', 'Clicking overhead arch beam of Cổng Chào must pick gate');
+
+  // Verify Tab focus stays trapped inside Summary modal (never hits background #world-labels pins!)
+  await evaluate(`(() => {
+    window.__campusApp.showSummaryScreen(true);
+    document.getElementById('btn-replay-all')?.focus();
+  })()`);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  const tabCheck = await evaluate(`(() => {
+    const active = document.activeElement;
+    return {
+      labelsInert: Boolean(document.getElementById('world-labels')?.inert),
+      inWorldLabels: Boolean(active && document.getElementById('world-labels')?.contains(active)),
+      activeTag: active?.tagName || null,
+      activeId: active?.id || null
+    };
+  })()`);
+  console.log('Summary Modal Tab Focus Isolation Check:', tabCheck);
+  assert.equal(tabCheck.labelsInert, true, '#world-labels must be inert while Summary modal is open');
+  assert.equal(tabCheck.inWorldLabels, false, 'Tab key must NEVER escape behind Summary modal into #world-labels');
+
   assert.equal(consoleErrors.length, 0, `Unexpected console errors: ${consoleErrors.join('; ')}`);
   assert.equal(pageExceptions.length, 0, `Unexpected page exceptions: ${pageExceptions.join('; ')}`);
 
-  console.log('PASS: All Headless Edge WebGL 3D, Historical Era & Anti-Glare checks succeeded!');
+  // 6. WebGL-Disabled Fallback Check — Verify ?demo=summary and Intro buttons still work cleanly!
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false
+  });
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        if (String(type).toLowerCase().includes('webgl')) return null;
+        return orig.call(this, type, ...args);
+      };
+    })();`
+  });
+  await send('Page.navigate', { url: 'http://127.0.0.1:8755/?demo=summary' });
+  for (let i = 0; i < 40; i += 1) {
+    const ready = await evaluate('Boolean(window.__campusApp && window.__campusApp.scene3d)');
+    if (ready) break;
+    await sleep(100);
+  }
+  await sleep(150);
+  const webglFallbackCheck = await evaluate(`(() => {
+    const { scene3d, gameState } = window.__campusApp;
+    const summaryVisible = !document.getElementById('summary-overlay').classList.contains('hidden');
+    document.getElementById('btn-summary-home').click();
+    const introVisible = !document.getElementById('intro-overlay').classList.contains('hidden');
+    document.getElementById('btn-start').click();
+    document.getElementById('btn-stage-modal-ok').click();
+    return {
+      isFallback: Boolean(scene3d.isFallback),
+      hasBodyClass: document.body.classList.contains('webgl-fallback'),
+      summaryVisible,
+      introVisible,
+      enteredStage1: gameState.stageId === 1
+    };
+  })()`);
+  console.log('WebGL-Disabled Fallback Check:', webglFallbackCheck);
+  assert.equal(webglFallbackCheck.isFallback, true);
+  assert.equal(webglFallbackCheck.hasBodyClass, true);
+  assert.equal(webglFallbackCheck.summaryVisible, true, '?demo=summary must open cleanly even with WebGL disabled');
+  assert.equal(webglFallbackCheck.introVisible, true, 'Home button must work with WebGL disabled');
+  assert.equal(webglFallbackCheck.enteredStage1, true, 'Start button must enter Stage 1 with WebGL disabled');
+  assert.equal(pageExceptions.length, 0, `Unexpected page exceptions with WebGL disabled: ${pageExceptions.join('; ')}`);
+
+  console.log('PASS: All Headless Edge WebGL 3D, Historical Era & Regression checks succeeded!');
 } finally {
   if (ws && ws.readyState === WebSocket.OPEN) ws.close();
   browser.kill();
