@@ -147,7 +147,7 @@
       <div class="tip-row">
         <span>🖐️ Kéo để xoay bản đồ 3D</span>
         <span>🔍 Lăn/chụm để zoom</span>
-        <span>👆 Chạm nhà để xây</span>
+        <span>👆 Chạm nhà để zoom &amp; xây</span>
       </div>
       <button type="button" id="btn-start" class="btn-solid btn-emerald btn-lg">
         ▶ Bắt đầu trải nghiệm 3 Chặng
@@ -158,6 +158,7 @@
         <button type="button" class="chip-btn" data-jump-stage="2">Chặng 2</button>
         <button type="button" class="chip-btn" data-jump-stage="3">Chặng 3</button>
         <button type="button" class="chip-btn" id="btn-demo-summary">Xem mẫu tổng kết</button>
+        <button type="button" class="chip-btn" id="btn-demo-debate">⚖️ Giải đáp CNTB</button>
       </div>
     </div>
   </div>
@@ -185,6 +186,7 @@
 
   <!-- Thanh nút nổi khi thu gọn Tổng kết để ngắm toàn cảnh 3D -->
   <div id="peek-controls" class="peek-controls hidden">
+    <button type="button" id="btn-peek-reset" class="reopen-pill">🎥 Toàn cảnh</button>
     <button type="button" id="btn-peek-sunset" class="reopen-pill">🌅 Hoàng hôn</button>
     <button type="button" id="btn-reopen-summary" class="reopen-pill">
       📊 Mở lại Bảng Tổng Kết
@@ -224,6 +226,18 @@
         <p class="tab-tip">Chạm vào từng ô để camera 3D bay tới khu phố tương ứng:</p>
         <div id="sum-chars-grid" class="chars-grid-32" role="tablist" aria-label="Năm đặc trưng Chương 5"></div>
         <div id="sum-char-detail" class="char-detail-box" role="tabpanel" tabindex="0" aria-live="polite"></div>
+      </div>
+
+      <div id="limits-section" class="limits-box">
+        <div class="chars-box-head">
+          <h2 class="sec-h2">Giải đáp: KTTT ĐHXHCN có khắc phục giới hạn CNTB?</h2>
+          <span id="sum-limits-count" class="badge-pill badge-emerald">4/4 sát sàn</span>
+        </div>
+        <div id="limits-poll" class="poll-box"></div>
+        <div id="limits-verdict" class="limits-verdict"></div>
+        <p class="tab-tip">Chạm từng mục để xem vạch sàn &amp; soi công trình 3D:</p>
+        <div id="sum-limits-grid" class="limits-grid-2x2" role="tablist" aria-label="Bốn giới hạn lịch sử của chủ nghĩa tư bản"></div>
+        <div id="sum-limit-detail" class="char-detail-box" role="tabpanel" tabindex="0" aria-live="polite"></div>
       </div>
 
       <div class="summary-footer">
