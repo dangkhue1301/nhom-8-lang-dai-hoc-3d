@@ -103,7 +103,8 @@ export const LOTS = [
         unlocks: ['so-huu'],
         desc: 'KTX công giữ giá trần hợp lý, trọ tư nhân cạnh tranh sòng phẳng (+8 Kinh tế, +15 Đời sống).',
         insight:
-          'Đặc trưng 2 (Sở hữu): Kinh tế nhà nước (KTX công) giữ vai trò chủ đạo cùng kinh tế tư nhân hợp tác – cạnh tranh!'
+          'Đặc trưng 2 (Sở hữu): Kinh tế nhà nước (KTX công) giữ vai trò chủ đạo cùng kinh tế tư nhân hợp tác – cạnh tranh!',
+        limitTag: '⚖️ Hóa giải giới hạn CNTB: Độc chiếm TLSX'
       }
     }
   },
@@ -145,7 +146,8 @@ export const LOTS = [
         unlocks: ['quan-ly'],
         desc: 'Sinh viên thoải mái chọn quán ngon sạch, tiểu thương cạnh tranh công bằng (+9 Kinh tế, +12 Đời sống).',
         insight:
-          'Đặc trưng 3 (Quản lý): Nhà nước quản lý bằng pháp luật & kiểm chuẩn ATTP để thị trường vận hành lành mạnh!'
+          'Đặc trưng 3 (Quản lý): Nhà nước quản lý bằng pháp luật & kiểm chuẩn ATTP để thị trường vận hành lành mạnh!',
+        limitTag: '⚖️ Hóa giải giới hạn CNTB: Thất bại thị trường & ô nhiễm'
       }
     }
   },
@@ -187,7 +189,8 @@ export const LOTS = [
         unlocks: ['gan-ket'],
         desc: 'Đồng bộ Ga Metro ĐHQG & xe buýt xanh 3.000đ chạy thông thoáng khắp Làng ĐH, giảm hẳn kẹt xe (+6 Kinh tế, +15 Đời sống)!',
         insight:
-          'Đặc trưng 5 (Công bằng): Hạ tầng Metro & xe buýt trợ giá gắn tăng trưởng với tiện ích mọi sinh viên.'
+          'Đặc trưng 5 (Công bằng): Hạ tầng Metro & xe buýt trợ giá gắn tăng trưởng với tiện ích mọi sinh viên.',
+        limitTag: '⚖️ Hóa giải giới hạn CNTB: Mục tiêu lợi nhuận thuần túy'
       }
     }
   },
@@ -229,7 +232,8 @@ export const LOTS = [
         unlocks: ['muc-tieu'],
         desc: 'Tạo nguồn thu +35tr ngân sách để tái đầu tư toàn khu, mở nhiều việc làm trả lương xứng đáng!',
         insight:
-          'Đặc trưng 1 (Mục tiêu): Phát triển lực lượng sản xuất hiện đại gắn nâng cao đời sống và tạo quỹ xã hội!'
+          'Đặc trưng 1 (Mục tiêu): Phát triển lực lượng sản xuất hiện đại gắn nâng cao đời sống và tạo quỹ xã hội!',
+        limitTag: '⚖️ Hóa giải giới hạn CNTB: Phát triển LLSX vì con người'
       }
     }
   },
@@ -271,7 +275,8 @@ export const LOTS = [
         unlocks: ['phan-phoi'],
         desc: 'Không gian sáng tạo miễn phí cho mọi SV, nâng mặt bằng tri thức & thu hút startup (+7 Kinh tế, +13 Đời sống).',
         insight:
-          'Đặc trưng 4 (Phân phối): Tái phân phối nguồn thuế qua hạ tầng tri thức công giúp thu hẹp khoảng cách cơ hội.'
+          'Đặc trưng 4 (Phân phối): Tái phân phối nguồn thuế qua hạ tầng tri thức công giúp thu hẹp khoảng cách cơ hội.',
+        limitTag: '⚖️ Hóa giải giới hạn CNTB: Thương mại hóa giáo dục & phúc lợi'
       }
     }
   },
@@ -313,7 +318,8 @@ export const LOTS = [
         unlocks: ['phan-phoi', 'gan-ket'],
         desc: 'Khen thưởng đúng năng lực đi đôi y tế an sinh giá rẻ — vừa công bằng vừa nâng chất lượng nhân lực (+10 Kinh tế, +14 Đời sống)!',
         insight:
-          'Đặc trưng 4 & 5: Kết hợp phân phối theo năng lực học tập với an sinh Y tế ngay trong từng bước phát triển!'
+          'Đặc trưng 4 & 5: Kết hợp phân phối theo năng lực học tập với an sinh Y tế ngay trong từng bước phát triển!',
+        limitTag: '⚖️ Hóa giải giới hạn CNTB: Phân phối bất bình đẳng & an sinh'
       }
     }
   }
@@ -344,6 +350,32 @@ export const EVENTS = [
       budgetDelta: -12,
       economyDelta: 3,
       studentLifeDelta: 10
+    }
+  },
+  {
+    id: 'ev-vested-interest',
+    triggerAfterLots: 5,
+    badge: 'TÌNH HUỐNG #3 · LỢI ÍCH NHÓM',
+    title: 'Nhóm lợi ích xin chỉ định thầu KTX & nới chuẩn!',
+    prompt:
+      'Một nhóm lợi ích xin bỏ đấu thầu KTX công và "bôi trơn" để nới chuẩn môi trường cho dự án chạy nhanh. Bạn xử lý thế nào?',
+    optionA: {
+      id: 'A',
+      label: 'A · Làm ngơ cho dự án chạy nhanh',
+      summary: 'Lợi trước mắt (+14tr Quỹ, +4 Kinh tế), nhưng công cụ Nhà nước mất tác dụng: 4 giới hạn CNTB vọt +15%, -12 Đời sống.',
+      shortTag: 'Làm ngơ lợi ích nhóm (+15% giới hạn)',
+      budgetDelta: 14,
+      economyDelta: 4,
+      studentLifeDelta: -12
+    },
+    optionB: {
+      id: 'B',
+      label: 'B · Đấu thầu công khai, kiểm toán & dân giám sát',
+      summary: 'Chi 6tr kiểm toán (-6tr Quỹ), giữ vững kỷ cương thể chế (+4 Kinh tế, +8 Đời sống SV).',
+      shortTag: 'Đấu thầu công khai & kiểm toán',
+      budgetDelta: -6,
+      economyDelta: 4,
+      studentLifeDelta: 8
     }
   },
   {
@@ -442,6 +474,104 @@ export const CHARACTERISTICS = [
   }
 ];
 
+export const CAPITALISM_DEBATE_VERDICT = {
+  question: 'KTTT định hướng XHCN có giải quyết được giới hạn lịch sử của CNTB?',
+  shortAnswer: 'Khắc phục & hạn chế tốt, nhưng chưa triệt để trong thời kỳ quá độ.',
+  practicalNote: 'Kết quả phụ thuộc **năng lực quản trị**, **pháp luật** và **trình độ LLSX**.',
+  pollOptions: [
+    {
+      id: 'full',
+      label: 'A · Có, giải quyết sạch 100%',
+      correct: false,
+      feedback: 'Chưa đúng — thời kỳ quá độ vẫn còn mức sàn (20–30%), chưa về 0 được.'
+    },
+    {
+      id: 'partial',
+      label: 'B · Khắc phục & hạn chế tốt, nhưng chưa triệt để ở thời kỳ quá độ',
+      correct: true,
+      feedback: 'Chuẩn xác! KTTT ĐHXHCN kéo 4 giới hạn xuống sát mức sàn, nhưng chưa xóa sạch 100%.'
+    },
+    {
+      id: 'none',
+      label: 'C · Không, vì vẫn là kinh tế thị trường',
+      correct: false,
+      feedback: 'Chưa đúng — công cụ quản lý XHCN hạ rõ rệt mức độ gay gắt của cả 4 giới hạn.'
+    }
+  ],
+  answerPoints: [
+    '**Khắc phục được:** Pháp luật, **KT nhà nước chủ đạo** & an sinh giúp kìm khuyết tật thị trường.',
+    '**Chưa triệt để:** Còn tư nhân, phân phối theo vốn & sốc toàn cầu → **không về 0 (sàn 20–30%)**.',
+    '**Tùy quản trị:** Quản trị minh bạch thì hiệu quả; để **lợi ích nhóm** thì khuyết tật quay lại.'
+  ]
+};
+
+export const CAPITALISM_LIMITS = [
+  {
+    id: 'so-huu-tlsx',
+    order: 1,
+    shortName: '1. Độc quyền',
+    icon: '🏠',
+    focusLotId: 'housing',
+    requiredLots: ['housing'],
+    afterStage2: 85,
+    floor: 25,
+    limitTitle: 'Độc quyền & chiếm hữu tư nhân TLSX',
+    limitDetail: 'Tư nhân gom **tư liệu sản xuất** → dễ độc quyền, thổi giá trọ x3 (Chặng 2).',
+    solutionTitle: 'Sở hữu đa dạng · KT Nhà nước chủ đạo',
+    solutionDetail: '**Nhiều thành phần**, **KT Nhà nước chủ đạo** (KTX công) giữ giá trần minh bạch.',
+    residualReason: 'Kinh tế tư nhân vẫn được bảo hộ → Nhà nước **chống độc quyền**, không xóa sở hữu tư nhân.',
+    stage3Proof: 'KTX Nhà nước giữ giá chuẩn + trọ tư nhân cạnh tranh.'
+  },
+  {
+    id: 'khung-hoang-that-bai-tt',
+    order: 2,
+    shortName: '2. Khủng hoảng',
+    icon: '📉',
+    focusLotId: 'jobs',
+    requiredLots: ['jobs', 'transit'],
+    afterStage2: 75,
+    floor: 30,
+    limitTitle: 'Khủng hoảng chu kỳ & thất bại thị trường',
+    limitDetail: 'Thị trường tự phát dễ **sản xuất vô chính phủ**, sốc việc làm & kẹt hạ tầng.',
+    solutionTitle: 'Quản lý bằng pháp luật & điều tiết vĩ mô',
+    solutionDetail: 'Dùng **pháp luật, quy hoạch, tài khóa – tiền tệ** & đào tạo kỹ năng để ổn định.',
+    residualReason: 'Hội nhập quốc tế nên vẫn chịu cú sốc bên ngoài → chỉ **giảm biên độ & phục hồi nhanh**.',
+    stage3Proof: 'Hub Khởi Nghiệp + đào tạo kỹ năng + hạ tầng công đồng bộ.'
+  },
+  {
+    id: 'loi-nhuan-con-nguoi',
+    order: 3,
+    shortName: '3. Lợi nhuận',
+    icon: '🍜',
+    focusLotId: 'food',
+    requiredLots: ['food', 'transit'],
+    afterStage2: 80,
+    floor: 20,
+    limitTitle: 'Lợi nhuận trên con người & môi trường',
+    limitDetail: 'Chạy theo lợi nhuận → **thương mại hóa** dịch vụ thiết yếu, quán ăn xả thải mất ATTP.',
+    solutionTitle: 'Gắn tăng trưởng với công bằng & môi trường',
+    solutionDetail: 'Đặt **con người làm trung tâm**, áp **chuẩn ATTP** & đầu tư Buýt 3.000đ, Metro.',
+    residualReason: '**Lợi nhuận** vẫn là động lực thị trường → luật chỉ **hạn chế** mặt trái, không xóa hẳn.',
+    stage3Proof: 'Chợ Đêm chuẩn ATTP xanh sạch + Xe buýt 3.000đ trợ giá.'
+  },
+  {
+    id: 'phan-phoi-bat-binh-dang',
+    order: 4,
+    shortName: '4. Giàu nghèo',
+    icon: '🎓',
+    focusLotId: 'welfare',
+    requiredLots: ['welfare', 'study'],
+    afterStage2: 90,
+    floor: 30,
+    limitTitle: 'Phân hóa giàu nghèo & phân phối lệch',
+    limitDetail: 'Tài sản dồn vào thiểu số → Cafe VIP 90k, viện phí cao, **cắt học bổng SV**.',
+    solutionTitle: 'Phân phối đa dạng & an sinh phúc lợi',
+    solutionDetail: 'Theo **lao động & hiệu quả**, kết hợp **góp vốn** và tái phân phối qua **an sinh, học bổng**.',
+    residualReason: 'Vẫn **phân phối theo vốn & nguồn lực** → thuế & phúc lợi giúp **thu hẹp**, không xóa hết.',
+    stage3Proof: 'Quỹ Học bổng Tài năng, Y tế KTX & Thư viện Mở miễn phí.'
+  }
+];
+
 export const LESSON_NOTES = {
   conceptHighlights: ['Hiện đại, hội nhập quốc tế', 'Cung cầu – Giá trị – Cạnh tranh', 'Nhà nước pháp quyền XHCN (Đảng lãnh đạo)'],
   fullConcept:
@@ -469,8 +599,8 @@ export const LESSON_NOTES = {
         'Phát triển KTTT gắn nâng cao đời sống, mở rộng tiếp cận **giáo dục, y tế, việc làm** và thực hiện **tiến bộ, công bằng xã hội** (**Chặng 3**).'
     }
   ],
-  discussionTitle: '4. Thảo luận: KTTT định hướng XHCN có giải quyết hết giới hạn lịch sử của CNTB?',
+  discussionTitle: '4. Giải đáp: KTTT ĐHXHCN có giải quyết được giới hạn lịch sử của CNTB?',
   discussionQuestion:
-    '**Không giải quyết triệt để trong thời kỳ quá độ.** Vì sản xuất tư bản chủ nghĩa vẫn hiện diện nên **mâu thuẫn lao động – tư bản** và **phân hóa giàu nghèo** vẫn có thể phát sinh (như biểu đồ tài sản Mỹ hay tình trạng thả nổi ở Chặng 2). Tuy nhiên, Nhà nước dùng **chính sách thuế, an sinh xã hội, giáo dục, tiền lương và việc làm** (Chặng 3) để **giảm mức độ gay gắt của bất bình đẳng** và bảo vệ quyền hợp pháp của các bên.',
+    '**Khắc phục & hạn chế tốt, nhưng chưa triệt để trong thời kỳ quá độ.** Mức độ phụ thuộc **năng lực quản trị**, **pháp luật** và **trình độ LLSX**.',
   presentationUrl: 'https://ss008-gvilmvlp3-bamboyus-projects.vercel.app/'
 };

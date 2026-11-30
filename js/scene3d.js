@@ -97,9 +97,11 @@ function roundaboutDeflection(coord, R = 6.6) {
 }
 
 export class CampusScene3D {
-  constructor(canvas, onLotClick) {
+  constructor(canvas, onLotClick, { onLandmarkClick = null, onGroundClick = null } = {}) {
     this.canvas = canvas;
     this.onLotClick = onLotClick;
+    this.onLandmarkClick = onLandmarkClick;
+    this.onGroundClick = onGroundClick;
 
     this.scene = new THREE.Scene();
     this.fogColor = new THREE.Color(0xaacbe4);
@@ -226,7 +228,192 @@ export class CampusScene3D {
 
     this.selectedLotId = null;
     this.hoveredLotId = null;
+    this.focusedLandmarkId = null;
     this.userInteractedSinceFocus = false;
+
+    // Zero-draw-call mathematical THREE.Box3 targets for clicking any landmark building across all eras
+    this.landmarkPickBoxes = [
+      {
+        id: 'admin',
+        era: 'modern',
+        name: 'Tòa Nhà Điều Hành ĐHQG-HCM',
+        desc: 'Trung tâm điều hành Đại học Quốc gia TP.HCM',
+        box: new THREE.Box3(new THREE.Vector3(-8.4, 0, -25.8), new THREE.Vector3(8.4, 7.0, -18.2)),
+        focusPos: [0, 2.8, -22.2],
+        radius: 17.5,
+        mobileRadius: 23.5,
+        azimuth: 0.24,
+        polar: 0.96
+      },
+      {
+        id: 'gate',
+        era: 'modern',
+        name: 'Cổng Chào ĐHQG-HCM · Làng ĐH',
+        desc: 'Cửa ngõ chính vào Khu Đô Thị Đại Học Quốc Gia',
+        box: new THREE.Box3(new THREE.Vector3(-27.5, 0, -6.5), new THREE.Vector3(-23.5, 6.2, 5.2)),
+        focusPos: [-25.8, 2.5, 0],
+        radius: 14.5,
+        mobileRadius: 18.5,
+        azimuth: 1.25,
+        polar: 1.0
+      },
+      {
+        id: 'bkHall',
+        era: 'modern',
+        name: 'Cụm ĐH Bách Khoa · UIT',
+        desc: 'Khu giảng đường & phòng thí nghiệm công nghệ trọng điểm',
+        box: new THREE.Box3(new THREE.Vector3(-31.2, 0, -16.5), new THREE.Vector3(-20.8, 6.2, -9.2)),
+        focusPos: [-25.8, 2.5, -13.2],
+        radius: 15.0,
+        mobileRadius: 19.5,
+        azimuth: 0.42,
+        polar: 0.96
+      },
+      {
+        id: 'ktxB',
+        era: 'modern',
+        name: 'KTX Khu B · ĐHQG-HCM',
+        desc: 'Khu ký túc xá sinh viên công lập quy mô lớn',
+        box: new THREE.Box3(new THREE.Vector3(22.8, 0, 2.8), new THREE.Vector3(32.5, 7.2, 7.4)),
+        focusPos: [27.4, 2.8, 5.2],
+        radius: 15.5,
+        mobileRadius: 20.0,
+        azimuth: -0.36,
+        polar: 0.96
+      },
+      {
+        id: 'hoda',
+        era: 'modern',
+        name: 'Hồ Đá Làng Đại Học',
+        desc: 'Cảnh quan hồ đá xanh mát cùng hàng rào an toàn & sàn ngắm cảnh',
+        box: new THREE.Box3(new THREE.Vector3(19.8, -0.5, -18.0), new THREE.Vector3(33.5, 4.8, -4.2)),
+        focusPos: [26.2, 1.4, -10.8],
+        radius: 18.5,
+        mobileRadius: 24.0,
+        azimuth: -0.45,
+        polar: 0.9
+      },
+      {
+        id: 'roundabout',
+        era: 'modern',
+        name: 'Quảng Trường Sáng Tạo',
+        desc: 'Tượng đài trung tâm kết nối các tuyến giao thông Làng ĐH',
+        box: new THREE.Box3(new THREE.Vector3(-2.3, 0, -2.3), new THREE.Vector3(2.3, 4.0, 2.3)),
+        focusPos: [0, 1.5, 0],
+        radius: 10.5,
+        mobileRadius: 13.5,
+        azimuth: 0.45,
+        polar: 0.98
+      },
+      {
+        id: 'bCourt',
+        era: 'modern',
+        name: 'Sân Bóng Rổ Sinh Viên',
+        desc: 'Không gian rèn luyện thể chất miễn phí cho sinh viên',
+        box: new THREE.Box3(new THREE.Vector3(-30.6, 0, 5.5), new THREE.Vector3(-21.0, 2.8, 12.1)),
+        focusPos: [-25.8, 1.0, 8.8],
+        radius: 13.5,
+        mobileRadius: 17.5,
+        azimuth: 0.35,
+        polar: 0.9
+      },
+      {
+        id: 'fPitch',
+        era: 'modern',
+        name: 'Sân Bóng Đá Cỏ Nhân Tạo',
+        desc: 'Sân thể thao phong trào sinh viên Làng Đại Học',
+        box: new THREE.Box3(new THREE.Vector3(20.7, 0, 7.8), new THREE.Vector3(30.5, 3.6, 13.8)),
+        focusPos: [25.6, 1.0, 10.8],
+        radius: 14.0,
+        mobileRadius: 18.5,
+        azimuth: -0.35,
+        polar: 0.9
+      },
+      {
+        id: 'metroStation',
+        era: 'metro_done',
+        name: 'Ga Đại Học Quốc Gia · Metro Số 1',
+        desc: 'Hạ tầng giao thông công cộng hiện đại kết nối Làng ĐH với trung tâm TP.HCM',
+        box: new THREE.Box3(new THREE.Vector3(-7.5, 0, 13.0), new THREE.Vector3(7.5, 8.2, 19.6)),
+        focusPos: [0, 4.2, 16.2],
+        radius: 16.5,
+        mobileRadius: 22.0,
+        azimuth: 0.48,
+        polar: 0.98
+      },
+      {
+        id: 'metroWip',
+        era: 'metro_wip',
+        name: 'Công Trường Metro Số 1',
+        desc: 'Dự án hạ tầng công đang chờ nguồn vốn & quy hoạch đồng bộ',
+        box: new THREE.Box3(new THREE.Vector3(-6.0, 0, 13.6), new THREE.Vector3(5.5, 9.5, 18.2)),
+        focusPos: [-0.8, 2.8, 15.8],
+        radius: 16.5,
+        mobileRadius: 21.5,
+        azimuth: 0.42,
+        polar: 0.96
+      },
+      {
+        id: 'bcAdmin',
+        era: 'baocap',
+        name: 'Hội Trường & Ban Quản Lý (Bao Cấp)',
+        desc: 'Cơ quan điều hành thời kỳ kế hoạch hóa tập trung',
+        box: new THREE.Box3(new THREE.Vector3(-6.8, 0, -24.8), new THREE.Vector3(6.8, 5.0, -19.5)),
+        focusPos: [0, 2.0, -22.2],
+        radius: 14.5,
+        mobileRadius: 19.0,
+        azimuth: 0.25,
+        polar: 0.96
+      },
+      {
+        id: 'bcGate',
+        era: 'baocap',
+        name: 'Cổng Khu Đại Học Thủ Đức (Bao Cấp)',
+        desc: 'Cổng gạch ngói thời kỳ trước Đổi mới 1986',
+        box: new THREE.Box3(new THREE.Vector3(-27.0, 0, -4.2), new THREE.Vector3(-24.5, 4.8, 4.2)),
+        focusPos: [-25.8, 2.0, 0],
+        radius: 13.0,
+        mobileRadius: 17.0,
+        azimuth: 1.25,
+        polar: 1.0
+      },
+      {
+        id: 'bcLecture',
+        era: 'baocap',
+        name: 'Giảng Đường Kỹ Thuật (Bao Cấp)',
+        desc: 'Khu giảng đường mái ngói cũ thời bao cấp',
+        box: new THREE.Box3(new THREE.Vector3(-30.6, 0, -16.0), new THREE.Vector3(-21.0, 4.5, -11.0)),
+        focusPos: [-25.8, 1.8, -13.5],
+        radius: 13.5,
+        mobileRadius: 17.5,
+        azimuth: 0.35,
+        polar: 0.96
+      },
+      {
+        id: 'bcDormB',
+        era: 'baocap',
+        name: 'Khu Tập Thể Cán Bộ (Bao Cấp)',
+        desc: 'Nhà tập thể phân phối theo tiêu chuẩn hành chính',
+        box: new THREE.Box3(new THREE.Vector3(22.8, 0, 4.0), new THREE.Vector3(31.2, 3.8, 8.4)),
+        focusPos: [27.0, 1.6, 6.2],
+        radius: 13.0,
+        mobileRadius: 17.0,
+        azimuth: -0.35,
+        polar: 0.96
+      },
+      {
+        id: 'bcRound',
+        era: 'baocap',
+        name: 'Trụ Loa Phát Thanh Bao Cấp',
+        desc: 'Bùng binh trung tâm thời kế hoạch hóa tập trung',
+        box: new THREE.Box3(new THREE.Vector3(-1.8, 0, -1.8), new THREE.Vector3(1.8, 3.8, 1.8)),
+        focusPos: [0, 1.5, 0],
+        radius: 10.5,
+        mobileRadius: 13.5,
+        azimuth: 0.45,
+        polar: 0.98
+      }
+    ];
 
     // Elevated Tuyến Metro Số 1 Hitachi 5-Car Train (centered on Track 1 z = 15.75 — VISIBLE ONLY WHEN TRANSIT === 'XHCN'!)
     this.metroTrain = createMetroTrainMesh();
@@ -509,6 +696,7 @@ export class CampusScene3D {
 
     // Reusable math scratchpad (zero GC allocations in 60Hz loop!)
     this.tempVec = new THREE.Vector3();
+    this._tmpHit = new THREE.Vector3();
     this._tmpColA = new THREE.Color();
     this._tmpSunTarget = new THREE.Vector3();
     this._ndc = new THREE.Vector2();
@@ -594,7 +782,7 @@ export class CampusScene3D {
       this.defaultOrbit.azimuth = 0.08;
       this.defaultOrbit.polar = 0.72;
       this.defaultOrbit.radius = Math.min(72, Math.max(40, 34 / aspect));
-      if (!this.selectedLotId && !this.isDragging) {
+      if (!this.selectedLotId && !this.focusedLandmarkId && !this.isDragging) {
         this.targetOrbit.azimuth = this.defaultOrbit.azimuth;
         this.targetOrbit.polar = this.defaultOrbit.polar;
         this.targetOrbit.radius = this.defaultOrbit.radius;
@@ -603,7 +791,7 @@ export class CampusScene3D {
       this.defaultOrbit.azimuth = 0.5;
       this.defaultOrbit.polar = 0.74;
       this.defaultOrbit.radius = 37.5;
-      if (!this.selectedLotId && !this.isDragging) {
+      if (!this.selectedLotId && !this.focusedLandmarkId && !this.isDragging) {
         this.targetOrbit.radius = 37.5;
       }
     }
@@ -620,23 +808,60 @@ export class CampusScene3D {
     this.showcaseOrbit = Boolean(enabled);
   }
 
+  nearestAzimuth(desiredAz) {
+    const cur = this.curOrbit.azimuth;
+    return cur + Math.atan2(Math.sin(desiredAz - cur), Math.cos(desiredAz - cur));
+  }
+
   resetCamera() {
-    this.targetOrbit.azimuth = this.defaultOrbit.azimuth;
+    this.focusedLandmarkId = null;
+    this.targetOrbit.azimuth = this.nearestAzimuth(this.defaultOrbit.azimuth);
     this.targetOrbit.polar = this.defaultOrbit.polar;
     this.targetOrbit.radius = this.defaultOrbit.radius;
     this.targetOrbit.target.copy(this.defaultOrbit.target);
   }
 
-  focusLot(lotId) {
+  focusLot(lotId, { withDrawer = false } = {}) {
     if (!lotId || !this.lotSlots[lotId]) {
       this.resetCamera();
       return;
     }
+    this.focusedLandmarkId = null;
     this.userInteractedSinceFocus = false;
     const pos = this.lotSlots[lotId].lot.pos;
-    this.targetOrbit.target.set(pos.x, 1.35, pos.z);
-    this.targetOrbit.radius = window.innerWidth < 480 ? 21.5 : 17.5;
-    this.targetOrbit.polar = 0.84;
+    const desiredAz = pos.x < -4 ? 0.34 : pos.x > 4 ? -0.34 : 0.26;
+    const isCompact = window.innerWidth < 480;
+    if (withDrawer) {
+      // Shift target forward toward camera & pull back slightly so building sits crisply ABOVE #lot-drawer!
+      const shift = isCompact ? 3.8 : 3.2;
+      this.targetOrbit.target.set(
+        pos.x + Math.sin(desiredAz) * shift,
+        0.35,
+        pos.z + Math.cos(desiredAz) * shift
+      );
+      this.targetOrbit.polar = 0.88;
+      this.targetOrbit.radius = isCompact ? 19.5 : 15.6;
+    } else {
+      this.targetOrbit.target.set(pos.x, 1.7, pos.z);
+      this.targetOrbit.polar = 0.96;
+      this.targetOrbit.radius = isCompact ? 16.0 : 12.2;
+    }
+    this.targetOrbit.azimuth = this.nearestAzimuth(desiredAz);
+  }
+
+  focusLandmark(landmarkId) {
+    const lm = this.landmarkPickBoxes.find((item) => item.id === landmarkId);
+    if (!lm) {
+      this.resetCamera();
+      return;
+    }
+    this.selectedLotId = null;
+    this.focusedLandmarkId = lm.id;
+    this.userInteractedSinceFocus = false;
+    this.targetOrbit.target.set(lm.focusPos[0], lm.focusPos[1], lm.focusPos[2]);
+    this.targetOrbit.azimuth = this.nearestAzimuth(lm.azimuth);
+    this.targetOrbit.polar = lm.polar;
+    this.targetOrbit.radius = window.innerWidth < 480 ? lm.mobileRadius : lm.radius;
   }
 
   setSelectedLot(lotId) {
@@ -1135,10 +1360,11 @@ export class CampusScene3D {
       let stepDist = w.speed * safeDt;
       const zWorldPre = w.pos - 2.5;
       const zApp = zWorldPre * w.dir;
-      const committedCrossing = w.axis !== 'ew' && zApp > -4.16 && zApp < 2.85;
+      const committedCrossing = w.axis !== 'ew' && zApp > -4.16 && zApp < 4.22;
 
       // Crosswalk signal + physical vehicle & near-side sidewalk gap compliance!
       // Wait at promenade edge (zApp ≈ -4.25, cleanly outside ew sidewalk |z| <= 3.83 & roadway |z| <= 2.75!)
+      // Strictly acyclic right-of-way: once an ns_outer walker commits past -4.16, they NEVER yield to ew walkers.
       if (w.axis !== 'ew') {
         if (zApp > -5.0 && zApp <= -4.16) {
           const crossX = w.laneCoord;
@@ -1147,7 +1373,7 @@ export class CampusScene3D {
             const ew = walkers[j];
             if (ew.axis !== 'ew' || ew.laneCoord * zWorldPre <= 0) continue;
             const ewRel = (crossX - ew.pos) * ew.dir;
-            if (ewRel > -0.36 && ewRel < 0.48) {
+            if (ewRel > -0.42 && ewRel < 0.72) {
               nearSidewalkBusy = true;
               break;
             }
@@ -1157,18 +1383,8 @@ export class CampusScene3D {
             if (zApp >= -4.25) stepDist = 0;
           }
         } else if (committedCrossing) {
-          // Briskly clear sidewalk & asphalt crosswalk without ever hesitating on the road!
-          stepDist *= 1.38;
-        } else if (zApp >= 2.85 && zApp < 4.15) {
-          // Already safely off the asphalt on the far sidewalk: pause 0.2s if an ew walker is mid-stride at crossX
-          for (let j = 0; j < walkers.length; j += 1) {
-            const ew = walkers[j];
-            if (ew.axis !== 'ew' || ew.laneCoord * zWorldPre <= 0) continue;
-            const zToEw = (this._walkerPoseScratch[j].z - pose.z) * w.dir;
-            if (Math.abs(ew.pos - w.laneCoord) < 0.44 && zToEw > 0.34 && zToEw < 0.85) {
-              stepDist *= THREE.MathUtils.clamp((zToEw - 0.48) / 0.37, 0, 1);
-            }
-          }
+          // Briskly clear sidewalk & asphalt crosswalk without ever stalling in the corner!
+          stepDist *= 1.42;
         }
       }
 
@@ -1192,14 +1408,14 @@ export class CampusScene3D {
           const oPose = this._walkerPoseScratch[j];
           const ozApp = (other.pos - 2.5) * other.dir;
           const zToEw = (pose.z - oPose.z) * other.dir;
-          // Yield before entering crossX when an ns_outer walker is approaching this sidewalk; briskly clear if already inside!
-          if (ozApp > -4.18 && ozApp < 4.22 && zToEw > -0.36 && zToEw < 1.45) {
+          // Yield cleanly before crossX ONLY for committed ns_outer walkers (ozApp > -4.08); accelerate if already inside!
+          if (ozApp > -4.08 && ozApp < 4.24 && zToEw > -0.38 && zToEw < 1.95) {
             const fwdX = (oPose.x - pose.x) * w.dir;
-            if (fwdX >= 0.38 && fwdX < 1.15) {
+            if (fwdX >= 0.38 && fwdX < 1.25) {
               if (fwdX <= 0.54) stepDist = 0;
-              else stepDist = Math.min(stepDist, stepDist * ((fwdX - 0.54) / 0.61));
-            } else if (fwdX > -0.36 && fwdX < 0.38) {
-              stepDist *= 1.32;
+              else stepDist = Math.min(stepDist, stepDist * ((fwdX - 0.54) / 0.71));
+            } else if (fwdX > -0.38 && fwdX < 0.38) {
+              stepDist *= 1.48;
             }
           }
         }
@@ -1270,7 +1486,7 @@ export class CampusScene3D {
     this.updateAtmosphere(state, safeDt);
 
     // Gentle showcase camera rotation on Intro / Peek 3D
-    if (this.showcaseOrbit && !this.isDragging && !this.selectedLotId) {
+    if (this.showcaseOrbit && !this.isDragging && !this.selectedLotId && !this.focusedLandmarkId) {
       this.targetOrbit.azimuth += safeDt * 0.1;
     }
 
@@ -1294,7 +1510,8 @@ export class CampusScene3D {
     if (this._pendingHoverPos && !this.isDragging) {
       const lotId = this.pickLotAtClientPos(this._pendingHoverPos.x, this._pendingHoverPos.y);
       this.hoveredLotId = lotId;
-      this.canvas.style.cursor = lotId ? 'pointer' : 'grab';
+      const lm = lotId ? null : this.pickLandmarkAtClientPos(this._pendingHoverPos.x, this._pendingHoverPos.y);
+      this.canvas.style.cursor = lotId || lm ? 'pointer' : 'grab';
       this._pendingHoverPos = null;
     }
 
@@ -2035,6 +2252,38 @@ export class CampusScene3D {
     return pins;
   }
 
+  isLandmarkActive(lm) {
+    if (lm.era === 'baocap') return Boolean(this.eraGroups?.baocapGroup?.visible);
+    if (lm.era === 'modern') return Boolean(this.eraGroups?.modernBaseGroup?.visible);
+    if (lm.era === 'metro_done') return Boolean(this.eraGroups?.xhcnInfraGroup?.visible);
+    if (lm.era === 'metro_wip') return Boolean(this.eraGroups?.metroConstructionGroup?.visible);
+    return false;
+  }
+
+  pickLandmarkAtClientPos(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this._ndc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(this._ndc, this.camera);
+    let closest = null;
+    let closestDistSq = Infinity;
+    for (let i = 0; i < this.landmarkPickBoxes.length; i += 1) {
+      const lm = this.landmarkPickBoxes[i];
+      if (!this.isLandmarkActive(lm)) continue;
+      if (this.raycaster.ray.intersectBox(lm.box, this._tmpHit)) {
+        const dSq = this._tmpHit.distanceToSquared(this.camera.position);
+        if (dSq < closestDistSq) {
+          closestDistSq = dSq;
+          closest = lm;
+        }
+      }
+    }
+    return closest;
+  }
+
   pickLotAtClientPos(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
     this._ndc.set(
@@ -2130,6 +2379,13 @@ export class CampusScene3D {
           const lotId = this.pickLotAtClientPos(ev.clientX, ev.clientY);
           if (lotId && this.onLotClick) {
             this.onLotClick(lotId);
+          } else {
+            const lm = this.pickLandmarkAtClientPos(ev.clientX, ev.clientY);
+            if (lm && this.onLandmarkClick) {
+              this.onLandmarkClick(lm);
+            } else if (this.onGroundClick) {
+              this.onGroundClick();
+            }
           }
         }
       }

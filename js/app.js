@@ -1,5 +1,13 @@
 import { audio } from './audio.js';
-import { CHARACTERISTICS, LESSON_NOTES, LOTS, STAGE2_WAVES, STAGES } from './data.js';
+import {
+  CAPITALISM_DEBATE_VERDICT,
+  CAPITALISM_LIMITS,
+  CHARACTERISTICS,
+  LESSON_NOTES,
+  LOTS,
+  STAGE2_WAVES,
+  STAGES
+} from './data.js';
 import { CampusGameState } from './gameState.js';
 import { CampusScene3D } from './scene3d.js';
 
@@ -8,6 +16,8 @@ let mode = 'intro'; // 'intro' | 'play' | 'summary'
 let stageModalKind = null; // null | 'stage-intro' | 'stage-takeaway'
 let selectedLotId = null;
 let selectedCharId = CHARACTERISTICS[0].id;
+let selectedLimitId = CAPITALISM_LIMITS[0].id;
+let selectedPollId = null;
 let toastTimer = null;
 let admireTimer = null;
 let lastHudMetrics = null;
@@ -68,6 +78,7 @@ const el = {
   introOverlay: document.getElementById('intro-overlay'),
   btnStart: document.getElementById('btn-start'),
   btnDemoSummary: document.getElementById('btn-demo-summary'),
+  btnDemoDebate: document.getElementById('btn-demo-debate'),
   jumpBtns: document.querySelectorAll('[data-jump-stage]'),
 
   stageModal: document.getElementById('stage-modal'),
@@ -85,6 +96,7 @@ const el = {
 
   summaryOverlay: document.getElementById('summary-overlay'),
   peekControls: document.getElementById('peek-controls'),
+  btnPeekReset: document.getElementById('btn-peek-reset'),
   btnPeekSunset: document.getElementById('btn-peek-sunset'),
   btnReopenSummary: document.getElementById('btn-reopen-summary'),
   btnPeek3d: document.getElementById('btn-peek-3d'),
@@ -99,6 +111,12 @@ const el = {
   sumCharsCount: document.getElementById('sum-chars-count'),
   sumCharsGrid: document.getElementById('sum-chars-grid'),
   sumCharDetail: document.getElementById('sum-char-detail'),
+  limitsSection: document.getElementById('limits-section'),
+  sumLimitsCount: document.getElementById('sum-limits-count'),
+  limitsPoll: document.getElementById('limits-poll'),
+  limitsVerdict: document.getElementById('limits-verdict'),
+  sumLimitsGrid: document.getElementById('sum-limits-grid'),
+  sumLimitDetail: document.getElementById('sum-limit-detail'),
   btnOpenReview: document.getElementById('btn-open-review'),
   btnReplayS3: document.getElementById('btn-replay-s3'),
   btnReplayAll: document.getElementById('btn-replay-all'),
@@ -109,7 +127,10 @@ const el = {
   btnCloseReviewBottom: document.getElementById('btn-close-review-bottom')
 };
 
-const scene3d = new CampusScene3D(el.sceneCanvas, handleLotClick);
+const scene3d = new CampusScene3D(el.sceneCanvas, handleLotClick, {
+  onLandmarkClick: handleLandmarkClick,
+  onGroundClick: handleGroundClick
+});
 
 const BAOCAP_PIN_NAMES = {
   housing: 'KTX Cũ',
@@ -136,7 +157,7 @@ for (const lot of LOTS) {
   btn.type = 'button';
   btn.className = 'lot-pin';
   btn.setAttribute('data-lot-pin', lot.id);
-  btn.innerHTML = `<span class="lot-pin-dot"></span><span class="lot-pin-ico">${lot.icon}</span><span class="lot-pin-lbl">${lot.shortName}</span><span class="lot-pin-tag"></span>`;
+  btn.innerHTML = `<span class="lot-pin-card"><span class="lot-pin-dot"></span><span class="lot-pin-ico">${lot.icon}</span><span class="lot-pin-lbl">${lot.shortName}</span><span class="lot-pin-tag"></span></span>`;
   btn.addEventListener('click', () => handleLotClick(lot.id));
   el.worldLabels.appendChild(btn);
   pinRefs[lot.id] = {
@@ -289,13 +310,41 @@ function announceStage2Wave(phase) {
   }
 }
 
+function isPeek3dActive() {
+  return mode === 'summary' && el.summaryOverlay.classList.contains('hidden');
+}
+
 function handleLotClick(lotId) {
-  if (mode !== 'play' || stageModalKind !== null || gameState.pendingEvent) return;
+  const canInspectPlay = mode === 'play' && stageModalKind === null && !gameState.pendingEvent;
+  const canPeek = isPeek3dActive();
+  if (!canInspectPlay && !canPeek) return;
+
   audio.ensureContext();
   clearTimeout(admireTimer);
   admireTimer = null;
 
+  if (canPeek) {
+    scene3d.setShowcaseOrbit(false);
+    audio.playPop();
+    selectedLotId = lotId;
+    scene3d.setSelectedLot(lotId);
+    scene3d.focusLot(lotId, { withDrawer: false });
+    const lot = LOTS.find((l) => l.id === lotId);
+    if (lot) {
+      const picked = gameState.lotChoices[lotId];
+      const curLabel = picked && lot.choices[picked] ? lot.choices[picked].label : '';
+      showToast(
+        `${lot.icon} **${lot.name}**${curLabel ? ` · ${curLabel}` : ''} · Chạm nền đất hoặc bấm 🎥 để thu nhỏ`,
+        5200
+      );
+    }
+    return;
+  }
+
   if (gameState.stageId === 1) {
+    selectedLotId = lotId;
+    scene3d.setSelectedLot(lotId);
+    scene3d.focusLot(lotId, { withDrawer: false });
     const lot = LOTS.find((l) => l.id === lotId);
     if (gameState.lotVariants[lotId] === 'fenced') {
       audio.playLocked();
@@ -310,6 +359,9 @@ function handleLotClick(lotId) {
   }
 
   if (gameState.stageId === 2) {
+    selectedLotId = lotId;
+    scene3d.setSelectedLot(lotId);
+    scene3d.focusLot(lotId, { withDrawer: false });
     audio.playLocked();
     const lot = LOTS.find((l) => l.id === lotId);
     if (lot) {
@@ -320,12 +372,46 @@ function handleLotClick(lotId) {
     return;
   }
 
-  // Stage 3: Open 3D Lot Choice Drawer & focus camera
+  // Stage 3: Open 3D Lot Choice Drawer & glide camera up close
   audio.playPop();
   selectedLotId = lotId;
   scene3d.setSelectedLot(lotId);
-  scene3d.focusLot(lotId);
+  scene3d.focusLot(lotId, { withDrawer: true });
   renderLotDrawer();
+}
+
+function handleLandmarkClick(lm) {
+  if (!lm) return;
+  const canInspectPlay = mode === 'play' && stageModalKind === null && !gameState.pendingEvent;
+  const canPeek = isPeek3dActive();
+  if (!canInspectPlay && !canPeek) return;
+
+  audio.ensureContext();
+  clearTimeout(admireTimer);
+  admireTimer = null;
+
+  if (!el.lotDrawer.classList.contains('hidden')) {
+    el.lotDrawer.classList.add('hidden');
+  }
+  selectedLotId = null;
+  scene3d.setShowcaseOrbit(false);
+  audio.playPop();
+  scene3d.focusLandmark(lm.id);
+  showToast(`🏛️ **${lm.name}** — ${lm.desc} · Chạm nền đất hoặc bấm 🎥 để thu nhỏ`, 5600);
+}
+
+function handleGroundClick() {
+  const canInspectPlay = mode === 'play' && stageModalKind === null && !gameState.pendingEvent;
+  const canPeek = isPeek3dActive();
+  if (!canInspectPlay && !canPeek) return;
+
+  if (!el.lotDrawer.classList.contains('hidden')) {
+    closeDrawer();
+  } else if (selectedLotId || scene3d.selectedLotId || scene3d.focusedLandmarkId) {
+    selectedLotId = null;
+    scene3d.setSelectedLot(null);
+    scene3d.resetCamera();
+  }
 }
 
 function renderLotDrawer() {
@@ -364,6 +450,7 @@ function renderLotDrawer() {
         <span class="opt-cost ${costCls}">${costText}</span>
       </div>
       <div class="opt-label">${opt.label}</div>
+      ${opt.limitTag ? `<div class="opt-limit-tag">${opt.limitTag}</div>` : ''}
       <div class="opt-desc">${
         afford.ok ? opt.desc : `⚠️ Thiếu ${afford.needed}tr Quỹ — Hãy mở [💼 Việc Làm] để có nguồn thuế!`
       }</div>
@@ -534,6 +621,7 @@ function enterStage(stageId, showIntro = true) {
   gameState.initStage(stageId);
   lastHudMetrics = null;
   scene3d.setShowcaseOrbit(false);
+  scene3d.setSelectedLot(null);
   scene3d.resetCamera();
   scene3d.syncWithGameState(gameState);
 
@@ -803,6 +891,233 @@ function renderSummaryCharacteristics() {
   el.sumCharDetail.appendChild(pCamp);
 }
 
+function focusLimitItemInScene(item, { withFx = true } = {}) {
+  if (!item?.focusLotId) return;
+  scene3d.setShowcaseOrbit(false);
+  scene3d.setSelectedLot(item.focusLotId);
+  scene3d.focusLot(item.focusLotId);
+  if (withFx) {
+    const targetLot = LOTS.find((l) => l.id === item.focusLotId);
+    if (targetLot) {
+      scene3d.triggerUpgradeFx(targetLot.pos.x, targetLot.pos.z, item.status === 'solved' ? 'xhcn' : 'warn', {
+        maxRadius: 5.4,
+        beamHeight: 5.2,
+        duration: 1.05
+      });
+    }
+  }
+}
+
+function renderCapitalismLimits() {
+  if (!el.sumLimitsGrid || !el.sumLimitDetail || !el.limitsVerdict) return;
+  const report = gameState.getCapitalismLimitsReport();
+
+  if (el.sumLimitsCount) {
+    el.sumLimitsCount.textContent = `${report.solvedCount}/${report.total} sát sàn`;
+    el.sumLimitsCount.className = `badge-pill ${report.allSolved ? 'badge-emerald' : 'badge-amber'}`;
+  }
+
+  if (el.limitsPoll) {
+    el.limitsPoll.textContent = '';
+    const pHead = document.createElement('div');
+    pHead.className = 'poll-title';
+    pHead.textContent = selectedPollId
+      ? '🗳️ Đáp án chuẩn & 3 ý cốt lõi:'
+      : '🗳️ Bỏ phiếu nhanh trên lớp: Chọn đáp án để mở 3 ý chốt';
+    el.limitsPoll.appendChild(pHead);
+
+    const pOpts = document.createElement('div');
+    pOpts.className = 'poll-opts';
+    for (const opt of CAPITALISM_DEBATE_VERDICT.pollOptions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isChosen = selectedPollId === opt.id;
+      let stateCls = '';
+      if (selectedPollId) {
+        if (opt.correct) stateCls = ' is-correct';
+        else if (isChosen) stateCls = ' is-wrong';
+      }
+      btn.className = `poll-btn${stateCls}`;
+      btn.setAttribute('data-poll-id', opt.id);
+      btn.textContent = opt.correct && selectedPollId ? `${opt.label} ✅` : opt.label;
+      btn.addEventListener('click', () => {
+        selectedPollId = opt.id;
+        if (opt.correct) audio.playUnlockCharacteristic();
+        else audio.playPop();
+        renderCapitalismLimits();
+      });
+      pOpts.appendChild(btn);
+    }
+    el.limitsPoll.appendChild(pOpts);
+
+    if (selectedPollId) {
+      const chosen = CAPITALISM_DEBATE_VERDICT.pollOptions.find((o) => o.id === selectedPollId);
+      if (chosen) {
+        const fb = document.createElement('div');
+        fb.className = `poll-feedback ${chosen.correct ? 'is-ok' : 'is-warn'}`;
+        fb.textContent = chosen.feedback;
+        el.limitsPoll.appendChild(fb);
+      }
+      const ul = document.createElement('ul');
+      ul.className = 'answer-points-list';
+      for (const pt of CAPITALISM_DEBATE_VERDICT.answerPoints) {
+        const li = document.createElement('li');
+        renderHighlighted(li, pt);
+        ul.appendChild(li);
+      }
+      el.limitsPoll.appendChild(ul);
+    }
+  }
+
+  el.limitsVerdict.textContent = '';
+  const topRow = document.createElement('div');
+  topRow.className = 'verdict-head-row';
+  const tierPill = document.createElement('span');
+  tierPill.className = `badge-pill ${
+    report.tierTone === 'emerald' ? 'badge-emerald' : report.tierTone === 'rose' ? 'badge-warn' : 'badge-amber'
+  }`;
+  tierPill.textContent = `${report.tierLabel} · TB ${report.avg}%`;
+  const lead = document.createElement('strong');
+  lead.className = 'verdict-lead';
+  lead.textContent = CAPITALISM_DEBATE_VERDICT.shortAnswer;
+  topRow.append(tierPill, lead);
+  el.limitsVerdict.appendChild(topRow);
+
+  const pStatus = document.createElement('p');
+  if (report.governanceCompromised) {
+    pStatus.textContent = '⚠️ Bạn đã làm ngơ ở Tình huống Lợi ích nhóm → cả 4 giới hạn tăng +15%!';
+    pStatus.style.color = '#9f1239';
+    pStatus.style.fontWeight = '700';
+  } else {
+    renderHighlighted(pStatus, CAPITALISM_DEBATE_VERDICT.practicalNote);
+  }
+  el.limitsVerdict.appendChild(pStatus);
+
+  el.sumLimitsGrid.innerHTML = '';
+  const items = report.items;
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    const isSel = item.id === selectedLimitId;
+    const statusIcon = item.status === 'solved' ? '✅' : item.status === 'partial' ? '🟡' : '⚠️';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = `limit-tab-${item.id}`;
+    btn.className = `limit-tab-btn is-${item.status}${isSel ? ' is-active' : ''}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+    btn.setAttribute('aria-controls', 'sum-limit-detail');
+    btn.setAttribute('tabindex', isSel ? '0' : '-1');
+    btn.innerHTML = `
+      <div class="limit-tab-top">
+        <span>${item.icon} ${item.shortName}</span>
+        <span class="limit-pct-tag">${statusIcon} ${item.current}%</span>
+      </div>
+      <div class="limit-mini-bar" title="Mức hiện tại ${item.current}% · Vạch sàn ${item.floor}%">
+        <div class="limit-mini-fill is-${item.status}" style="width:${item.current}%"></div>
+        <span class="limit-mini-floor" style="left:${item.floor}%"></span>
+      </div>
+    `;
+
+    btn.addEventListener('click', () => {
+      selectedLimitId = item.id;
+      focusLimitItemInScene(item);
+      renderCapitalismLimits();
+    });
+
+    btn.addEventListener('keydown', (ev) => {
+      let next = null;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (i + 1) % items.length;
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (i - 1 + items.length) % items.length;
+      if (next !== null) {
+        ev.preventDefault();
+        const target = items[next];
+        selectedLimitId = target.id;
+        focusLimitItemInScene(target);
+        renderCapitalismLimits();
+        document.getElementById(`limit-tab-${target.id}`)?.focus();
+      }
+    });
+
+    el.sumLimitsGrid.appendChild(btn);
+  }
+
+  const active = items.find((it) => it.id === selectedLimitId) || items[0];
+  el.sumLimitDetail.textContent = '';
+
+  const h3 = document.createElement('h3');
+  h3.textContent = `${active.icon} ${active.limitTitle}`;
+  el.sumLimitDetail.appendChild(h3);
+
+  // Visual meter comparing Stage 2 peak -> Current level vs non-zero amber floor!
+  const meterWrap = document.createElement('div');
+  meterWrap.className = 'limit-meter-wrap';
+  meterWrap.innerHTML = `
+    <div class="limit-meter-head">
+      <span>Chặng 2: <strong>${active.afterStage2}%</strong> → Hiện tại: <strong>${active.current}%</strong></span>
+      <span class="limit-floor-badge">Mức sàn: ${active.floor}%</span>
+    </div>
+    <div class="limit-meter-track">
+      <span class="limit-meter-s2" style="left:${active.afterStage2}%" title="Đỉnh Chặng 2: ${active.afterStage2}%"></span>
+      <div class="limit-meter-fill is-${active.status}" style="width:${active.current}%"></div>
+      <span class="limit-meter-floor" style="left:${active.floor}%" title="Mức sàn không về 0: ${active.floor}%"></span>
+    </div>
+  `;
+  el.sumLimitDetail.appendChild(meterWrap);
+
+  const cmpGrid = document.createElement('div');
+  cmpGrid.className = 'limit-compare-grid';
+
+  const colCntb = document.createElement('div');
+  colCntb.className = 'limit-col limit-col-cntb';
+  const k1 = document.createElement('span');
+  k1.className = 'limit-col-kicker';
+  k1.textContent = 'Giới hạn CNTB';
+  const p1 = document.createElement('p');
+  renderHighlighted(p1, active.limitDetail);
+  colCntb.append(k1, p1);
+
+  const colXhcn = document.createElement('div');
+  colXhcn.className = 'limit-col limit-col-xhcn';
+  const k2 = document.createElement('span');
+  k2.className = 'limit-col-kicker';
+  k2.textContent = active.solutionTitle;
+  const p2 = document.createElement('p');
+  renderHighlighted(p2, active.solutionDetail);
+  colXhcn.append(k2, p2);
+
+  cmpGrid.append(colCntb, colXhcn);
+  el.sumLimitDetail.appendChild(cmpGrid);
+
+  const pRes = document.createElement('p');
+  pRes.className = 'limit-residual-box';
+  const resTag = document.createElement('strong');
+  resTag.textContent = `⚠️ Chưa về 0% (sàn ${active.floor}%): `;
+  const resTxt = document.createElement('span');
+  renderHighlighted(resTxt, active.residualReason);
+  pRes.append(resTag, resTxt);
+  el.sumLimitDetail.appendChild(pRes);
+
+  const foot = document.createElement('div');
+  foot.className = 'limit-detail-foot';
+  const pProof = document.createElement('span');
+  pProof.className = 'limit-proof-inline';
+  renderHighlighted(pProof, `🏙️ ${active.stage3Proof}`);
+  const inspectBtn = document.createElement('button');
+  inspectBtn.type = 'button';
+  inspectBtn.id = 'btn-inspect-limit-3d';
+  inspectBtn.className = 'chip-btn';
+  inspectBtn.textContent = '🎥 Soi trên 3D';
+  inspectBtn.addEventListener('click', () => {
+    el.summaryOverlay.classList.add('hidden');
+    el.peekControls.classList.remove('hidden');
+    selectedLotId = active.focusLotId;
+    focusLimitItemInScene(active);
+    showToast(`${active.icon} **${active.limitTitle}**: ${active.current}% (sàn ${active.floor}%) · Chạm nền để thu nhỏ`, 6000);
+  });
+  foot.append(pProof, inspectBtn);
+  el.sumLimitDetail.appendChild(foot);
+}
+
 function showSummaryScreen(isDemo = false) {
   mode = 'summary';
   clearFxFloaters();
@@ -860,6 +1175,9 @@ function showSummaryScreen(isDemo = false) {
 
   selectedCharId = CHARACTERISTICS[0].id;
   renderSummaryCharacteristics();
+  selectedLimitId = CAPITALISM_LIMITS[0].id;
+  selectedPollId = null;
+  renderCapitalismLimits();
 
   el.peekControls.classList.add('hidden');
   el.summaryOverlay.classList.remove('hidden');
@@ -945,8 +1263,33 @@ function openReviewModal() {
   h4.textContent = LESSON_NOTES.discussionTitle || '4. Thảo luận Chương 5';
   const p4 = document.createElement('p');
   renderHighlighted(p4, LESSON_NOTES.discussionQuestion);
-  s4.appendChild(h4);
-  s4.appendChild(p4);
+  const ul4 = document.createElement('ul');
+  for (const pt of CAPITALISM_DEBATE_VERDICT.answerPoints) {
+    const li = document.createElement('li');
+    renderHighlighted(li, pt);
+    ul4.appendChild(li);
+  }
+  const tblWrap = document.createElement('div');
+  tblWrap.className = 'debate-table-wrap';
+  const tbl = document.createElement('table');
+  tbl.className = 'debate-table';
+  tbl.innerHTML =
+    '<thead><tr><th>Giới hạn CNTB</th><th>Giải pháp XHCN</th><th>Vì sao chưa về 0 (Sàn)</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  for (const lim of CAPITALISM_LIMITS) {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    td1.textContent = lim.limitTitle;
+    const td2 = document.createElement('td');
+    renderHighlighted(td2, lim.solutionDetail);
+    const td3 = document.createElement('td');
+    renderHighlighted(td3, `**(Sàn ${lim.floor}%)** ${lim.residualReason}`);
+    tr.append(td1, td2, td3);
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+  tblWrap.appendChild(tbl);
+  s4.append(h4, p4, ul4, tblWrap);
   el.reviewBody.appendChild(s4);
 
   if (LESSON_NOTES.presentationUrl) {
@@ -971,6 +1314,12 @@ el.btnStart.addEventListener('click', () => {
 el.btnDemoSummary.addEventListener('click', () => {
   audio.ensureContext();
   showSummaryScreen(true);
+});
+
+el.btnDemoDebate?.addEventListener('click', () => {
+  audio.ensureContext();
+  showSummaryScreen(true);
+  requestAnimationFrame(() => el.limitsSection?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 });
 
 for (const btn of el.jumpBtns) {
@@ -1047,6 +1396,14 @@ el.btnTimeToggle.addEventListener('click', toggleTimeOfDay);
 el.btnPeekSunset.addEventListener('click', toggleTimeOfDay);
 
 el.btnCamReset.addEventListener('click', () => {
+  selectedLotId = null;
+  scene3d.setSelectedLot(null);
+  scene3d.resetCamera();
+});
+
+el.btnPeekReset?.addEventListener('click', () => {
+  selectedLotId = null;
+  scene3d.setShowcaseOrbit(false);
   scene3d.setSelectedLot(null);
   scene3d.resetCamera();
 });
@@ -1081,6 +1438,8 @@ el.btnPeek3d.addEventListener('click', () => {
 });
 
 el.btnReopenSummary.addEventListener('click', () => {
+  selectedLotId = null;
+  scene3d.setSelectedLot(null);
   el.peekControls.classList.add('hidden');
   el.summaryOverlay.classList.remove('hidden');
 });
@@ -1120,7 +1479,7 @@ document.addEventListener('keydown', (ev) => {
       el.btnReopenSummary.click();
       return;
     }
-    if (selectedLotId) {
+    if (selectedLotId || scene3d.selectedLotId || scene3d.focusedLandmarkId) {
       selectedLotId = null;
       scene3d.setSelectedLot(null);
       scene3d.resetCamera();
@@ -1133,6 +1492,7 @@ document.addEventListener('keydown', (ev) => {
     return;
   }
   if ((ev.key === 'r' || ev.key === 'R') && mode !== 'intro') {
+    selectedLotId = null;
     scene3d.setSelectedLot(null);
     scene3d.resetCamera();
     return;
@@ -1196,8 +1556,11 @@ const params = new URLSearchParams(window.location.search);
 const stageParam = params.get('stage');
 const demoParam = params.get('demo');
 
-if (demoParam === 'summary') {
+if (demoParam === 'summary' || demoParam === 'debate') {
   showSummaryScreen(true);
+  if (demoParam === 'debate') {
+    requestAnimationFrame(() => el.limitsSection?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
 } else if (stageParam === '1' || stageParam === '2' || stageParam === '3') {
   enterStage(parseInt(stageParam, 10), true);
 } else {
@@ -1207,6 +1570,16 @@ if (demoParam === 'summary') {
   scene3d.setShowcaseOrbit(true);
 }
 
-window.__campusApp = { gameState, scene3d, enterStage, showSummaryScreen, toggleTimeOfDay, updateHud };
+window.__campusApp = {
+  gameState,
+  scene3d,
+  enterStage,
+  showSummaryScreen,
+  toggleTimeOfDay,
+  updateHud,
+  handleLotClick,
+  handleLandmarkClick,
+  handleGroundClick
+};
 
 requestAnimationFrame(tick);

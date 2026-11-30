@@ -1,4 +1,4 @@
-import { EVENTS, LOTS, STAGES } from './data.js';
+import { CAPITALISM_LIMITS, EVENTS, LOTS, STAGES } from './data.js';
 
 export const STAGE2_WAVE_INTERVAL = 11;
 
@@ -71,6 +71,71 @@ export class CampusGameState {
 
   getUnlockedList() {
     return Object.keys(this.unlockedCharacteristics);
+  }
+
+  getCapitalismLimitsReport() {
+    const lc = this.lotChoices || {};
+    const ec = this.eventChoices || {};
+    const vScore = (v, xhcnD, stateD, privD) =>
+      v === 'xhcn' ? xhcnD : v === 'state' ? stateD : v === 'private' ? privD : 0;
+    const governanceCompromised = ec['ev-vested-interest'] === 'A';
+    const govPenalty = governanceCompromised ? 15 : 0;
+
+    let solvedCount = 0;
+    let sum = 0;
+    const items = CAPITALISM_LIMITS.map((lim) => {
+      let delta = 0;
+      if (lim.id === 'so-huu-tlsx') {
+        delta = vScore(lc.housing, -45, -20, 5) + vScore(lc.food, -15, -5, 5);
+      } else if (lim.id === 'khung-hoang-that-bai-tt') {
+        delta =
+          vScore(lc.jobs, -25, -5, 5) +
+          vScore(lc.transit, -10, 0, 0) +
+          (ec['ev-grad-skills'] === 'B' ? -10 : 0);
+      } else if (lim.id === 'loi-nhuan-con-nguoi') {
+        delta =
+          vScore(lc.food, -35, -15, 5) +
+          vScore(lc.study, -15, 0, 0) +
+          vScore(lc.transit, -10, 0, 0);
+      } else if (lim.id === 'phan-phoi-bat-binh-dang') {
+        delta =
+          vScore(lc.welfare, -35, -15, 5) +
+          vScore(lc.study, -15, 0, 0) +
+          (ec['ev-rent-surge'] === 'B' ? -10 : 0);
+      }
+
+      const current = clamp(lim.afterStage2 + delta + govPenalty, lim.floor, 100);
+      const status = current <= lim.floor + 5 ? 'solved' : current <= 55 ? 'partial' : 'unsolved';
+      if (status === 'solved') solvedCount += 1;
+      sum += current;
+      return {
+        ...lim,
+        current,
+        status
+      };
+    });
+
+    const avg = Math.round(sum / Math.max(1, items.length));
+    let tierLabel = 'GIỚI HẠN TÁI XUẤT HIỆN';
+    let tierTone = 'rose';
+    if (avg <= 35) {
+      tierLabel = 'HẠN CHẾ HIỆU QUẢ · CHƯA TRIỆT ĐỂ';
+      tierTone = 'emerald';
+    } else if (avg <= 60) {
+      tierLabel = 'HẠN CHẾ MỘT PHẦN';
+      tierTone = 'amber';
+    }
+
+    return {
+      solvedCount,
+      total: CAPITALISM_LIMITS.length,
+      avg,
+      tierLabel,
+      tierTone,
+      governanceCompromised,
+      items,
+      allSolved: solvedCount === CAPITALISM_LIMITS.length
+    };
   }
 
   // ---------------- STAGE 1 ----------------
@@ -358,7 +423,7 @@ export class CampusGameState {
         badgeClass: 'tier-s',
         title: 'Làng Đại Học Kiểu Mẫu Hài Hòa',
         summary:
-          'Bạn kết hợp hiệu quả động lực thị trường (Khu Việc Làm tạo nguồn thu thuế) với KTX công, chuẩn An toàn Thực phẩm, Xe buýt 3.000đ và Học bổng: Kinh tế bứt phá song hành cùng Đời sống Sinh viên.'
+          'Bạn kết hợp hiệu quả động lực thị trường với KTX công, chuẩn An toàn Thực phẩm, Xe buýt 3.000đ và Học bổng: Kinh tế bứt phá song hành cùng Đời sống SV (các giới hạn CNTB đã hạ về sát mức sàn — xem mục Giải đáp bên dưới).'
       };
     }
 
