@@ -1102,6 +1102,78 @@ try {
   assert.equal(gateArchCheck.hitRoadId, null, 'Clicking open roadway through Cổng Chào must NOT pick gate');
   assert.equal(gateArchCheck.hitBeamId, 'gate', 'Clicking overhead arch beam of Cổng Chào must pick gate');
 
+  // Portrait Extreme Pan/Zoom Sky Dome Check — ensure skyDome never clips against camera.far!
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 600,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: true
+  });
+  const portraitSkyCheck = await evaluate(`(() => {
+    const { scene3d, gameState } = window.__campusApp;
+    scene3d.resize();
+    scene3d.setShowcaseOrbit(false);
+    const gl = scene3d.renderer.getContext();
+    const px = new Uint8Array(4);
+    const poses = [
+      [-26, 0, -1.57, 1.26, 76],
+      [-20, 10, -1.25, 1.22, 72],
+      [-20, -15, -2.0, 1.22, 72],
+      [26, 0, 1.57, 1.26, 76]
+    ];
+    const results = [];
+    for (const tod of ['day', 'sunset']) {
+      scene3d.setTimeOfDay(tod);
+      for (let i = 0; i < 40; i += 1) scene3d.update(gameState, 0.05);
+      for (const [tx, tz, az, pol, rad] of poses) {
+        scene3d.curOrbit.target.set(tx, 0, tz);
+        scene3d.targetOrbit.target.set(tx, 0, tz);
+        scene3d.curOrbit.azimuth = az;
+        scene3d.targetOrbit.azimuth = az;
+        scene3d.curOrbit.polar = pol;
+        scene3d.targetOrbit.polar = pol;
+        scene3d.curOrbit.radius = rad;
+        scene3d.targetOrbit.radius = rad;
+        scene3d.update(gameState, 0.016);
+        const skyCamDist = scene3d.skyDome.position.distanceTo(scene3d.camera.position);
+        const w = scene3d.canvas.width;
+        const h = scene3d.canvas.height;
+        let blackPixels = 0;
+        let minLum = 999;
+        for (let sy = 0.68; sy <= 0.96; sy += 0.04) {
+          for (let sx = 0.15; sx <= 0.85; sx += 0.07) {
+            gl.readPixels(Math.floor(sx * w), Math.floor(sy * h), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            const lum = px[0] + px[1] + px[2];
+            if (lum < minLum) minLum = lum;
+            if (px[0] < 12 && px[1] < 12 && px[2] < 12) {
+              blackPixels += 1;
+            }
+          }
+        }
+        results.push({ tod, tx, tz, az, pol, rad, skyCamDist: +skyCamDist.toFixed(4), blackPixels, minLum });
+      }
+    }
+    scene3d.setTimeOfDay('day');
+    for (let i = 0; i < 40; i += 1) scene3d.update(gameState, 0.05);
+    scene3d.resetCamera();
+    return results;
+  })()`);
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false
+  });
+  await evaluate(`(() => {
+    window.__campusApp.scene3d.resize();
+    window.__campusApp.scene3d.update(window.__campusApp.gameState, 0.016);
+  })()`);
+  console.log('Portrait Extreme-Pan/Zoom Sky Check:', portraitSkyCheck);
+  for (const r of portraitSkyCheck) {
+    assert.ok(r.skyCamDist < 0.01, `skyDome must stay centered on camera (dist=${r.skyCamDist})`);
+    assert.equal(r.blackPixels, 0, `Sky must have 0 pitch-black clipped pixels at ${JSON.stringify(r)}`);
+  }
+
   // Verify Tab focus stays trapped inside Summary modal (never hits background #world-labels pins!)
   await evaluate(`(() => {
     window.__campusApp.showSummaryScreen(true);
