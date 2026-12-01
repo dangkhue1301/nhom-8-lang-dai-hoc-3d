@@ -5,6 +5,7 @@ import {
   CHARACTERISTICS,
   LESSON_NOTES,
   LOTS,
+  STAGE2_LOT_PROGRESSION,
   STAGE2_WAVES,
   STAGES
 } from './data.js';
@@ -197,14 +198,11 @@ const BAOCAP_PIN_NAMES = {
   welfare: 'Đất Y Tế'
 };
 
-const THANOI_PIN_NAMES = {
-  housing: 'Trọ Tự Phát',
-  food: 'Quán Vỉa Hè',
-  transit: 'Bãi Xe 50k',
-  jobs: 'Cao Ốc Tư Nhân',
-  study: 'Cafe VIP 90k',
-  welfare: 'Viện Phí Tư'
-};
+function getStage2PinLabel(lotId, phase) {
+  const prog = STAGE2_LOT_PROGRESSION[lotId];
+  if (!prog) return lotId;
+  return phase >= prog.wave ? prog.latePin : prog.earlyPin;
+}
 
 // Build reusable 3D pin elements inside #world-labels
 const pinRefs = {};
@@ -356,13 +354,20 @@ function announceStage2Wave(phase) {
   scene3d.triggerStage2WaveFx(phase);
   const waveCard = el.barS2?.querySelector('.wave-box');
   triggerCssAnim(waveCard, 'wave-flash');
+  for (const lot of LOTS) {
+    if (STAGE2_LOT_PROGRESSION[lot.id]?.wave === phase && pinRefs[lot.id]) {
+      pinRefs[lot.id].justBuiltUntil = performance.now() + 1100;
+    }
+  }
   if (phase === 1) {
-    spawnWorldFloater(-13.0, 3.6, -8.0, [{ text: '⚠️ Cò trọ thổi giá x3!', tone: 'warn' }]);
+    spawnWorldFloater(-13.0, 4.4, -8.0, [{ text: '⚠️ Trọ 1,5tr → Giá x3!', tone: 'warn' }]);
+    spawnWorldFloater(-13.0, 4.4, 7.8, [{ text: '⚠️ Tập đoàn độc quyền việc làm!', tone: 'warn' }]);
   } else if (phase === 2) {
-    spawnWorldFloater(0.0, 3.2, 9.2, [{ text: '⚠️ Bãi xe 50k · Kẹt cứng!', tone: 'warn' }]);
-    spawnWorldFloater(13.0, 3.2, -8.0, [{ text: '⚠️ Quán vỉa hè mất ATTP!', tone: 'warn' }]);
+    spawnWorldFloater(0.0, 3.2, 9.2, [{ text: '⚠️ Bãi xe 5k → 50k · Kẹt cứng!', tone: 'warn' }]);
+    spawnWorldFloater(13.0, 3.2, -8.0, [{ text: '⚠️ Cơm 25k → Quán mất ATTP!', tone: 'warn' }]);
   } else if (phase === 3) {
-    spawnWorldFloater(0.0, 3.6, -10.0, [{ text: '⚠️ Dịch vụ VIP 90k/ly!', tone: 'warn' }]);
+    spawnWorldFloater(0.0, 3.6, -10.0, [{ text: '⚠️ Cafe 25k → VIP 90k/ly!', tone: 'warn' }]);
+    spawnWorldFloater(13.0, 3.6, 7.8, [{ text: '⚠️ Viện phí tăng · Cắt học bổng!', tone: 'warn' }]);
   }
 }
 
@@ -717,6 +722,7 @@ function enterStage(stageId, showIntro = true) {
   scene3d.syncWithGameState(gameState);
 
   updateHud();
+  updateProjectedPins();
   if (showIntro) {
     openStageModal('stage-intro');
   } else {
@@ -847,7 +853,7 @@ function updateProjectedPins() {
       gameState.stageId === 1
         ? BAOCAP_PIN_NAMES[p.lot.id] || p.lot.shortName
         : gameState.stageId === 2
-        ? THANOI_PIN_NAMES[p.lot.id] || p.lot.shortName
+        ? getStage2PinLabel(p.lot.id, gameState.stage2Phase)
         : p.lot.shortName;
     if (ref.lastLbl !== nextLbl) {
       ref.lbl.textContent = nextLbl;
@@ -870,7 +876,18 @@ function updateProjectedPins() {
     const hiddenByDrawer = isDrawerOpen && selectedLotId && selectedLotId !== p.lot.id;
     const inBounds = !hiddenByDrawer && p.visible && p.x > -40 && p.x < w + 40 && p.y > 70 && p.y < h - 75;
     const nextHidden = !inBounds;
-    const st3Pick = gameState.stageId === 3 ? gameState.lotChoices[p.lot.id] : p.variant;
+    const stage2Escalated =
+      gameState.stageId === 2 &&
+      STAGE2_LOT_PROGRESSION[p.lot.id] &&
+      gameState.stage2Phase >= STAGE2_LOT_PROGRESSION[p.lot.id].wave;
+    const st3Pick =
+      gameState.stageId === 3
+        ? gameState.lotChoices[p.lot.id]
+        : gameState.stageId === 2
+        ? stage2Escalated
+          ? 'private'
+          : 'market'
+        : p.variant;
     const isJustBuilt = Boolean(ref.justBuiltUntil && performance.now() < ref.justBuiltUntil);
     const nextClass = `lot-pin${st3Pick ? ` state-${st3Pick}` : ''}${
       selectedLotId === p.lot.id ? ' is-selected' : ''

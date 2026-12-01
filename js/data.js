@@ -50,19 +50,64 @@ export const STAGE2_WAVES = [
   {
     step: 1,
     title: 'Diễn biến 1/3 · Cò trọ thổi giá phòng gấp 3 lần!',
-    detail: 'Nhà trọ tư nhân mọc kín nhưng không có KTX công làm chuẩn giá — sinh viên phải thuê phòng chật giá cắt cổ.'
+    detail: 'Không có KTX công giữ giá trần — cò trọ thổi phòng 1,5tr lên gấp 3, tập đoàn lớn độc quyền việc làm.'
   },
   {
     step: 2,
     title: 'Diễn biến 2/3 · Kẹt xe giờ cao điểm & Quán xá mất vệ sinh!',
-    detail: 'Bãi xe tự phát hét giá 50k/lượt, không có kiểm tra an toàn thực phẩm, khói bụi và ùn tắc khắp Đại Lộ Sinh Viên.'
+    detail: 'Bãi xe tự phát hét giá 5k → 50k/lượt, quán cơm vỉa hè bỏ chuẩn ATTP, khói bụi và ùn tắc khắp Đại Lộ Sinh Viên.'
   },
   {
     step: 3,
     title: 'Diễn biến 3/3 · Chỉ phục vụ VIP, bỏ rơi sinh viên khó khăn!',
-    detail: 'Quán cà phê học bài 90k/ly, phòng khám đắt đỏ, học bổng bị cắt — khoảng cách giàu nghèo trong Làng Đại Học nới rộng!'
+    detail: 'Quán cafe học bài tăng 25k → 90k/ly, phòng khám đội viện phí, học bổng bị cắt — khoảng cách giàu nghèo nới rộng!'
   }
 ];
+
+export const STAGE2_LOT_PROGRESSION = {
+  housing: {
+    wave: 1,
+    earlyPin: 'Trọ SV 1,5tr',
+    latePin: 'Trọ Giá x3',
+    earlySign: { text: 'PHÒNG TRỌ SV · 1,5TR/TH', bg: '#1e3a5f', fg: '#f8fafc', border: '#f59e0b' },
+    lateSign: { text: 'TRỌ VIP · GIÁ x3', bg: '#9f1239', fg: '#ffffff', border: '#fb7185' }
+  },
+  jobs: {
+    wave: 1,
+    earlyPin: 'Việc Làm Tư',
+    latePin: 'Tập Đoàn Độc Quyền',
+    earlySign: { text: 'VIỆC LÀM SINH VIÊN', bg: '#1e3a5f', fg: '#f8fafc', border: '#f59e0b' },
+    lateSign: { text: 'TẬP ĐOÀN ĐỘC QUYỀN', bg: '#0f172a', fg: '#fda4af', border: '#f43f5e' }
+  },
+  transit: {
+    wave: 2,
+    earlyPin: 'Bãi Xe 5k',
+    latePin: 'Bãi Xe 50k',
+    earlySign: { text: 'GIỮ XE SV · 5K/LƯỢT', bg: '#1e3a5f', fg: '#fef08a', border: '#f59e0b' },
+    lateSign: { text: 'GIỮ XE TƯ · 50K/LƯỢT', bg: '#881337', fg: '#fef08a', border: '#fb7185' }
+  },
+  food: {
+    wave: 2,
+    earlyPin: 'Quán Cơm 25k',
+    latePin: 'Quán Mất ATTP',
+    earlySign: { text: 'CƠM BÌNH DÂN · 25K', bg: '#78350f', fg: '#fef3c7', border: '#f59e0b' },
+    lateSign: { text: 'QUÁN TỰ PHÁT · MẤT ATTP', bg: '#9f1239', fg: '#fecdd3', border: '#f43f5e' }
+  },
+  study: {
+    wave: 3,
+    earlyPin: 'Cafe Học 25k',
+    latePin: 'Cafe VIP 90k',
+    earlySign: { text: 'CAFE SINH VIÊN · 25K/LY', bg: '#78350f', fg: '#fef3c7', border: '#f59e0b' },
+    lateSign: { text: 'CAFE VIP · 90K/LY', bg: '#451a03', fg: '#fde047', border: '#f59e0b' }
+  },
+  welfare: {
+    wave: 3,
+    earlyPin: 'Phòng Khám Tư',
+    latePin: 'Viện Phí Cao',
+    earlySign: { text: 'PHÒNG KHÁM TƯ NHÂN', bg: '#1e3a5f', fg: '#f8fafc', border: '#f59e0b' },
+    lateSign: { text: 'VIỆN PHÍ TƯ · CẮT HỌC BỔNG', bg: '#9f1239', fg: '#ffffff', border: '#fb7185' }
+  }
+};
 
 export const LOTS = [
   {

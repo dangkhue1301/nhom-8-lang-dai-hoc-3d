@@ -4,7 +4,7 @@ import { EffectComposer } from '../vendor/postprocessing/EffectComposer.js';
 import { OutputPass } from '../vendor/postprocessing/OutputPass.js';
 import { RenderPass } from '../vendor/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../vendor/postprocessing/UnrealBloomPass.js';
-import { LOTS } from './data.js';
+import { LOTS, STAGE2_LOT_PROGRESSION } from './data.js';
 import {
   animatePersonWalk,
   createBicycleMesh,
@@ -95,6 +95,14 @@ function roundaboutDeflection(coord, R = 6.6) {
     slope: (-4 * u * oneMinus) / R
   };
 }
+
+const LOT_PIN_HEIGHTS = {
+  fenced: { default: 2.35 },
+  baocap: { housing: 3.6, food: 3.6, default: 3.4 },
+  private: { housing: 7.55, food: 3.25, transit: 3.15, jobs: 6.85, study: 4.25, welfare: 4.5 },
+  state: { housing: 5.05, food: 3.35, transit: 3.8, jobs: 4.5, study: 3.8, welfare: 4.2 },
+  xhcn: { housing: 6.15, food: 4.65, transit: 4.2, jobs: 5.75, study: 4.95, welfare: 4.45 }
+};
 
 export class CampusScene3D {
   constructor(canvas, onLotClick, { onLandmarkClick = null, onGroundClick = null } = {}) {
@@ -587,7 +595,7 @@ export class CampusScene3D {
         onHighway,
         x: modCarStartX[c],
         // Right-hand Vietnamese traffic: Eastbound (+1) in +Z lane, Westbound (-1) in -Z lane!
-        zBase: onHighway ? (dir === 1 ? 22.95 : 20.65) : dir === 1 ? 0.76 : -0.76,
+        zBase: onHighway ? (dir === 1 ? 22.95 : 20.65) : dir === 1 ? 0.86 : -0.86,
         dir,
         speed: onHighway ? 5.4 + (c % 3) * 0.85 : 3.9 + (c % 2) * 0.35
       });
@@ -609,7 +617,7 @@ export class CampusScene3D {
         mesh: bus,
         onHighway,
         x: b === 0 ? -18 : b === 1 ? 16 : -24,
-        zBase: onHighway ? 22.95 : dir === 1 ? 0.76 : -0.76,
+        zBase: onHighway ? 22.95 : dir === 1 ? 0.86 : -0.86,
         dir,
         speed: onHighway ? 4.9 : 3.85
       });
@@ -1046,8 +1054,7 @@ export class CampusScene3D {
   }
 
   triggerStage2WaveFx(phase) {
-    const waveLots =
-      phase === 1 ? ['housing', 'jobs'] : phase === 2 ? ['transit', 'food'] : ['study', 'welfare'];
+    const waveLots = LOTS.filter((l) => STAGE2_LOT_PROGRESSION[l.id]?.wave === phase).map((l) => l.id);
     waveLots.forEach((lid, idx) => {
       const slot = this.lotSlots[lid];
       if (!slot) return;
@@ -1127,6 +1134,7 @@ export class CampusScene3D {
         slot.padSlab.material = isBaoCap ? slot.baocapPadMat : slot.modernPadMat;
       }
     }
+    this.syncStage2Signs(state);
   }
 
   deconflictBusesWithCars() {
@@ -1152,6 +1160,20 @@ export class CampusScene3D {
         }
       }
       bus.x = bestX;
+    }
+  }
+
+  syncStage2Signs(state) {
+    for (const lot of LOTS) {
+      const slot = this.lotSlots[lot.id];
+      const ud = slot?.buildingGroup?.userData;
+      if (!ud || !ud.stage2SignMesh) continue;
+      const prog = STAGE2_LOT_PROGRESSION[lot.id];
+      const shouldEscalate = state.stageId !== 2 || !prog || state.stage2Phase >= prog.wave;
+      if (ud.stage2SignEscalated !== shouldEscalate) {
+        ud.stage2SignMesh.material = shouldEscalate ? ud.stage2SignLateMat : ud.stage2SignEarlyMat;
+        ud.stage2SignEscalated = shouldEscalate;
+      }
     }
   }
 
@@ -1207,6 +1229,7 @@ export class CampusScene3D {
         }
       }
     }
+    this.syncStage2Signs(state);
   }
 
   updateAtmosphere(state, dt) {
@@ -1460,7 +1483,7 @@ export class CampusScene3D {
     // Concentric multi-lane right-hand roundabout rings with swept-path off-tracking clearance for 3.4m buses:
     // Long 4-wheelers use a compact entry radius while 2-wheelers sweep wider before the curve!
     const isFourWheeler = laneMag <= 1.1;
-    const deflectR = isBaoCap ? (isFourWheeler ? 5.9 : 6.7) : isFourWheeler ? 6.3 : 7.45;
+    const deflectR = isBaoCap ? (isFourWheeler ? 5.9 : 6.7) : isFourWheeler ? 6.85 : 7.65;
     const targetArc = isBaoCap
       ? isFourWheeler
         ? 3.44
@@ -1791,7 +1814,7 @@ export class CampusScene3D {
 
       const sev = state.getTrafficSeverity();
       const visibleBikes = Math.max(10, Math.round(10 + sev * 14));
-      const speedFactor = 1.0 - sev * 0.72;
+      const speedFactor = 1.0 - sev * 0.64;
       const busesActive = state.hasTransitBus();
       if (busesActive && !this.wasBusesActive) {
         this.deconflictBusesWithCars();
@@ -1853,8 +1876,9 @@ export class CampusScene3D {
 
         const limit = m.axis === 'highway' ? 35 : 33;
         const loopLen = limit * 2;
-        const clearingIntersection = m.axis === 'ew' && ewVehStop && Math.abs(m.pos) < 8.15;
-        const motoSpeedFactor = clearingIntersection ? Math.max(speedFactor, 0.72) : speedFactor;
+        const appPos = m.pos * m.dir;
+        const clearingIntersection = m.axis === 'ew' && ewVehStop && appPos > -8.15 && appPos < 20.0;
+        const motoSpeedFactor = clearingIntersection ? 1.0 : speedFactor;
         let dist = m.baseSpeed * (m.axis === 'highway' ? 1.0 : motoSpeedFactor) * safeDt;
 
         // Stop before zebra crosswalk (x = ±6.4) when E-W signal is red OR when a pedestrian is crossing!
@@ -1911,8 +1935,9 @@ export class CampusScene3D {
       for (const bus of this.buses) {
         bus.mesh.visible = busesActive;
         if (busesActive) {
-          const busClearing = !bus.onHighway && ewVehStop && Math.abs(bus.x) < 9.55;
-          const busRate = bus.onHighway ? 1.0 : Math.max(busClearing ? 0.72 : 0.42, speedFactor);
+          const busApp = bus.x * bus.dir;
+          const busClearing = !bus.onHighway && ewVehStop && busApp > -9.55 && busApp < 21.0;
+          const busRate = bus.onHighway ? 1.0 : busClearing ? 1.0 : Math.max(0.42, speedFactor);
           const curBusSpeed = bus.speed * busRate;
           let dist = curBusSpeed * safeDt;
           if (!bus.onHighway) {
@@ -1950,8 +1975,9 @@ export class CampusScene3D {
       }
 
       for (const car of this.modernCars) {
-        const carClearing = !car.onHighway && ewVehStop && Math.abs(car.x) < 8.95;
-        const carRate = car.onHighway ? 1.0 : carClearing ? Math.max(speedFactor, 0.72) : speedFactor;
+        const carApp = car.x * car.dir;
+        const carClearing = !car.onHighway && ewVehStop && carApp > -8.95 && carApp < 21.0;
+        const carRate = car.onHighway ? 1.0 : carClearing ? 1.0 : speedFactor;
         const curSpeed = car.speed * carRate;
         let dist = curSpeed * safeDt;
         if (!car.onHighway) {
@@ -2261,7 +2287,9 @@ export class CampusScene3D {
     const h = window.innerHeight;
     const pins = [];
     for (const lot of LOTS) {
-      const yOffset = this.lotSlots[lot.id].variant === 'private' ? 5.8 : 5.1;
+      const variant = this.lotSlots[lot.id].variant;
+      const hMap = LOT_PIN_HEIGHTS[variant];
+      const yOffset = hMap ? (hMap[lot.id] ?? hMap.default ?? 4.5) : 4.5;
       this.tempVec.set(lot.pos.x, yOffset, lot.pos.z);
       this.tempVec.project(this.camera);
       const visible = this.tempVec.z > -1 && this.tempVec.z < 1;
