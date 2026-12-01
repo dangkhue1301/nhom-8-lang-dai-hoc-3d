@@ -1030,19 +1030,77 @@ try {
   assert.ok(zoomChecks.afterGroundReset.radius >= 35, 'Ground click should reset camera back to overview');
   await snap('shot_closeup_clicked_building.png');
 
+  const decisionCheck = await evaluate(`(() => {
+    const { enterStage, gameState, handleLotClick } = window.__campusApp;
+    enterStage(3, false);
+    const drawer = document.getElementById('lot-drawer');
+    const modal = document.getElementById('event-modal');
+    const selectLot = (lotId) => {
+      handleLotClick(lotId);
+      drawer.querySelector('[data-choice-variant="xhcn"]').click();
+    };
+    const confirm = (panel) => panel.querySelector('.policy-confirm').click();
+    const proceed = () => modal.querySelector('.policy-continue').click();
+    handleLotClick('housing');
+    const cards = [...drawer.querySelectorAll('[data-choice-variant]')];
+    const balancedCards = cards.length === 3 && cards.every((card) => card.className === 'opt-card');
+    const hiddenModel = !drawer.textContent.includes('Định hướng XHCN');
+    const confirmStartsDisabled = drawer.querySelector('.policy-confirm').disabled;
+    cards[1].click();
+    cards[0].click();
+    const unchangedBeforeConfirmation = gameState.metrics.budget === 100 &&
+      gameState.getBuiltCount() === 0 && cards[1].getAttribute('aria-pressed') === 'false';
+    confirm(drawer);
+    const housingResult = gameState.metrics.budget === 82 &&
+      gameState.lotVariants.housing === 'xhcn' &&
+      modal.querySelector('.policy-metrics').textContent.includes('100 → 82 triệu (-18 triệu)');
+    const explanation = modal.querySelector('.policy-explanation');
+    const explanationStartsHidden = explanation.classList.contains('hidden');
+    modal.querySelector('[aria-controls="policy-explanation"]').click();
+    const explanationOpens = !explanation.classList.contains('hidden');
+    proceed();
+    selectLot('jobs');
+    confirm(drawer);
+    proceed();
+    selectLot('food');
+    confirm(drawer);
+    const lotResultBeforeEvent = gameState.pendingEvent?.id === 'ev-rent-surge' &&
+      !modal.querySelector('[data-event-side]') && modal.classList.contains('policy-result-open');
+    proceed();
+    const eventCards = [...modal.querySelectorAll('[data-event-side]')];
+    const neutralEvent = eventCards.length === 2 && eventCards.every((card) => card.className === 'opt-card');
+    const beforeEvent = gameState.metrics.budget;
+    modal.querySelector('[data-event-side="B"]').click();
+    const eventAwaitsConfirmation = gameState.metrics.budget === beforeEvent && Boolean(gameState.pendingEvent);
+    confirm(modal);
+    const eventResult = gameState.metrics.budget === beforeEvent - 12 &&
+      gameState.eventChoices['ev-rent-surge'] === 'B' &&
+      modal.classList.contains('policy-result-open') && modal.querySelector('.policy-explanation').classList.contains('hidden');
+    proceed();
+    return {
+      balancedCards, hiddenModel, confirmStartsDisabled, unchangedBeforeConfirmation, housingResult,
+      explanationStartsHidden, explanationOpens, lotResultBeforeEvent, neutralEvent, eventAwaitsConfirmation,
+      eventResult, canContinueWithoutExplanation: modal.classList.contains('hidden')
+    };
+  })()`);
+  for (const [check, passed] of Object.entries(decisionCheck)) {
+    assert.equal(passed, true, `Stage 3 policy flow: ${check}`);
+  }
+
   // Capture UI Theory Typography & Upgrade FX Showcase Shots when --screenshots is passed
   if (captureShapes) {
     await evaluate(`(() => {
       const { enterStage, scene3d, gameState } = window.__campusApp;
       if (scene3d.timeOfDay === 'sunset') window.__campusApp.toggleTimeOfDay();
       enterStage(3, false);
-      // Click housing lot & upgrade to XHCN via actual UI button to trigger shockwave, beam, floaters & toast!
+      // Confirm the housing upgrade through the UI to show its 3D effect and results.
       document.querySelector('[data-lot-pin="housing"]').click();
       document.querySelector('[data-choice-variant="xhcn"]').click();
+      document.querySelector('#lot-drawer .policy-confirm').click();
       for (let i = 0; i < 6; i++) scene3d.update(gameState, 0.04);
     })()`);
     await sleep(180);
-    await snap('shot_upgrade_fx_toast.png');
+    await snap('shot_upgrade_policy_result.png');
 
     await evaluate(`(() => {
       window.__campusApp.showSummaryScreen(true);

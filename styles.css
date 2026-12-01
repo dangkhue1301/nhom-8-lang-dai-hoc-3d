@@ -725,7 +725,7 @@ body.webgl-fallback #scene-canvas {
   z-index: 9;
   width: min(96vw, 620px);
   max-height: 74dvh;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 15px 17px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.985);
@@ -751,6 +751,7 @@ body.webgl-fallback #scene-canvas {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .drawer-title-wrap {
@@ -781,6 +782,8 @@ body.webgl-fallback #scene-canvas {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .opt-card {
@@ -806,70 +809,26 @@ body.webgl-fallback #scene-canvas {
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
 
-.opt-card.opt-xhcn {
-  border-left: 6px solid #059669;
-}
-
-.opt-card.opt-state {
-  border-left: 6px solid #475569;
-}
-
-.opt-card.opt-private {
-  border-left: 6px solid #e11d48;
-}
-
-.opt-card.is-picked {
+.opt-card[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--sky);
   background: #f0f9ff;
 }
 
-.opt-card:disabled {
-  opacity: 0.58;
+.opt-card:disabled,
+.policy-confirm:disabled {
   cursor: not-allowed;
 }
 
-.opt-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.opt-badge {
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  color: #1e293b;
-}
-
-.opt-card.opt-xhcn .opt-badge {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.opt-card.opt-private .opt-badge {
-  background: #ffe4e6;
-  color: #9f1239;
+.policy-confirm:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+  transform: none;
 }
 
 .opt-cost {
-  font-size: 0.84rem;
-  font-weight: 900;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.cost-gain {
-  background: #d1fae5;
-  color: #065f46;
-}
-
-.cost-spend {
-  background: #fef3c7;
-  color: #92400e;
+  font-size: 0.85rem;
+  font-weight: 750;
+  color: var(--ink-muted);
 }
 
 .opt-label {
@@ -879,18 +838,6 @@ body.webgl-fallback #scene-canvas {
   color: var(--ink);
 }
 
-.opt-limit-tag {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e40af;
-  font-size: 0.78rem;
-  font-weight: 800;
-}
 
 .opt-desc {
   font-size: 0.93rem;
@@ -1061,6 +1008,86 @@ body.webgl-fallback #scene-canvas {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.drawer-options > *,
+.event-choices > * {
+  flex-shrink: 0;
+}
+
+.event-card {
+  overflow: hidden;
+}
+
+.policy-result-open {
+  align-items: flex-end;
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: none;
+}
+
+.policy-result-open .event-card {
+  max-height: 68dvh;
+}
+
+.policy-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.policy-metrics > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #edf2f7;
+}
+
+.policy-metrics dt {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+.policy-metrics dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+}
+
+.policy-effects {
+  margin: 0;
+  padding-inline-start: 1.3rem;
+}
+
+.policy-effects,
+.policy-prediction,
+.policy-explanation {
+  color: var(--ink-body);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.policy-prediction {
+  margin: 0;
+  font-weight: 700;
+}
+
+.policy-explanation {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #edf2f7;
+}
+
+.policy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.policy-actions button {
+  flex: 1 1 150px;
 }
 
 /* Summary screen */
@@ -1889,13 +1916,15 @@ mark.hl {
 
 /* Subtle sleek scrollbar for modals */
 .glass-modal::-webkit-scrollbar,
-.lot-drawer::-webkit-scrollbar,
+.drawer-options::-webkit-scrollbar,
+.event-choices::-webkit-scrollbar,
 .review-body::-webkit-scrollbar {
   width: 6px;
 }
 
 .glass-modal::-webkit-scrollbar-thumb,
-.lot-drawer::-webkit-scrollbar-thumb,
+.drawer-options::-webkit-scrollbar-thumb,
+.event-choices::-webkit-scrollbar-thumb,
 .review-body::-webkit-scrollbar-thumb {
   background: rgba(100, 116, 139, 0.55);
   border-radius: 999px;
