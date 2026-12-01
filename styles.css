@@ -192,6 +192,7 @@ body.webgl-fallback #scene-canvas {
 
 .lot-pin.state-xhcn .lot-pin-dot { background: #10b981; }
 .lot-pin.state-private .lot-pin-dot { background: #f43f5e; }
+.lot-pin.state-market .lot-pin-dot { background: #f59e0b; }
 .lot-pin.state-state .lot-pin-dot { background: #475569; }
 
 .lot-pin:hover .lot-pin-card {
@@ -218,6 +219,12 @@ body.webgl-fallback #scene-canvas {
   border-color: #f43f5e;
   background: rgba(255, 241, 242, 0.98);
   color: #881337;
+}
+
+.lot-pin.state-market .lot-pin-card {
+  border-color: #f59e0b;
+  background: rgba(255, 251, 235, 0.98);
+  color: #92400e;
 }
 
 .lot-pin.state-state .lot-pin-card {

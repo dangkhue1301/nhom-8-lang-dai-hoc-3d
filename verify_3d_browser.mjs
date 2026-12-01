@@ -224,7 +224,124 @@ try {
 
   await snap('shot_s1_baocap.png');
 
-  // 3. Test Stage 2 (Thị trường thả nổi) — Unfinished Metro crane + Tangled street wires + Congestion
+  // 3. Test Stage 2 (Thị trường thả nổi) — Progressive Phase 0→1→2→3 signs/labels, Pin alignment & Congestion
+  const s2ProgCheck = await evaluate(`(async () => {
+    const raf2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    window.__campusApp.enterStage(2, false);
+    const { scene3d, gameState } = window.__campusApp;
+    scene3d.resetCamera();
+    scene3d.curOrbit.azimuth = scene3d.defaultOrbit.azimuth;
+    scene3d.targetOrbit.azimuth = scene3d.defaultOrbit.azimuth;
+    scene3d.curOrbit.polar = scene3d.defaultOrbit.polar;
+    scene3d.targetOrbit.polar = scene3d.defaultOrbit.polar;
+    scene3d.curOrbit.radius = scene3d.defaultOrbit.radius;
+    scene3d.targetOrbit.radius = scene3d.defaultOrbit.radius;
+    scene3d.curOrbit.target.copy(scene3d.defaultOrbit.target);
+    scene3d.targetOrbit.target.copy(scene3d.defaultOrbit.target);
+
+    const snapshot = () => {
+      const pins = {};
+      const signs = {};
+      for (const id of ['housing', 'jobs', 'transit', 'food', 'study', 'welfare']) {
+        const pin = document.querySelector(\`[data-lot-pin="\${id}"]\`);
+        const lbl = pin?.querySelector('.lot-pin-lbl')?.textContent || '';
+        const ud = scene3d.lotSlots[id]?.buildingGroup?.userData;
+        pins[id] = { lbl, market: pin?.classList.contains('state-market'), priv: pin?.classList.contains('state-private') };
+        signs[id] = Boolean(ud?.stage2SignEscalated);
+      }
+      return { phase: gameState.stage2Phase, pins, signs };
+    };
+
+    scene3d.update(gameState, 0.05);
+    await raf2();
+    const p0 = snapshot();
+
+    gameState.advanceStage2Phase();
+    scene3d.update(gameState, 0.05);
+    await raf2();
+    const p1 = snapshot();
+
+    gameState.advanceStage2Phase();
+    scene3d.update(gameState, 0.05);
+    await raf2();
+    const p2 = snapshot();
+
+    gameState.advanceStage2Phase();
+    scene3d.update(gameState, 0.05);
+    await raf2();
+    const p3 = snapshot();
+
+    const pinCenter = (id) => {
+      const r = document.querySelector(\`[data-lot-pin="\${id}"]\`).getBoundingClientRect();
+      return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+    };
+    const transitPin = pinCenter('transit');
+    const transitRef = scene3d.projectWorldPoint(0, 2.62, 9.2);
+    const roundaboutRef = scene3d.projectWorldPoint(0, 0.5, 0);
+    const studyPin = pinCenter('study');
+    const studyRef = scene3d.projectWorldPoint(0, 3.6, -10.0);
+
+    return {
+      p0,
+      p1,
+      p2,
+      p3,
+      alignment: {
+        transitDist: Number(Math.hypot(transitPin.x - transitRef.x, transitPin.y - transitRef.y).toFixed(1)),
+        transitSouthOfRoundabout: transitPin.y > roundaboutRef.y,
+        studyDist: Number(Math.hypot(studyPin.x - studyRef.x, studyPin.y - studyRef.y).toFixed(1))
+      }
+    };
+  })()`);
+  console.log('Stage 2 Progressive Labels & Pin Alignment:', JSON.stringify(s2ProgCheck.alignment), {
+    p0Transit: s2ProgCheck.p0.pins.transit,
+    p0Study: s2ProgCheck.p0.pins.study,
+    p2Transit: s2ProgCheck.p2.pins.transit,
+    p2Study: s2ProgCheck.p2.pins.study,
+    p3Study: s2ProgCheck.p3.pins.study
+  });
+  for (const [id, earlyLbl] of [
+    ['housing', 'Trọ SV 1,5tr'],
+    ['jobs', 'Việc Làm Tư'],
+    ['transit', 'Bãi Xe 5k'],
+    ['food', 'Quán Cơm 25k'],
+    ['study', 'Cafe Học 25k'],
+    ['welfare', 'Phòng Khám Tư']
+  ]) {
+    assert.equal(s2ProgCheck.p0.pins[id].lbl, earlyLbl, `Phase 0 ${id} pin must start as ${earlyLbl}`);
+    assert.equal(s2ProgCheck.p0.pins[id].market, true, `Phase 0 ${id} pin must have state-market`);
+    assert.equal(s2ProgCheck.p0.signs[id], false, `Phase 0 ${id} 3D sign must not escalate yet`);
+  }
+  assert.equal(s2ProgCheck.p1.pins.housing.lbl, 'Trọ Giá x3');
+  assert.equal(s2ProgCheck.p1.pins.housing.priv, true);
+  assert.equal(s2ProgCheck.p1.signs.housing, true);
+  assert.equal(s2ProgCheck.p1.pins.jobs.lbl, 'Tập Đoàn Độc Quyền');
+  assert.equal(s2ProgCheck.p1.signs.jobs, true);
+  assert.equal(s2ProgCheck.p1.pins.transit.lbl, 'Bãi Xe 5k');
+  assert.equal(s2ProgCheck.p1.signs.transit, false);
+  assert.equal(s2ProgCheck.p1.pins.study.lbl, 'Cafe Học 25k');
+  assert.equal(s2ProgCheck.p1.signs.study, false);
+
+  assert.equal(s2ProgCheck.p2.pins.transit.lbl, 'Bãi Xe 50k');
+  assert.equal(s2ProgCheck.p2.pins.transit.priv, true);
+  assert.equal(s2ProgCheck.p2.signs.transit, true);
+  assert.equal(s2ProgCheck.p2.pins.food.lbl, 'Quán Mất ATTP');
+  assert.equal(s2ProgCheck.p2.signs.food, true);
+  assert.equal(s2ProgCheck.p2.pins.study.lbl, 'Cafe Học 25k');
+  assert.equal(s2ProgCheck.p2.signs.study, false);
+  assert.equal(s2ProgCheck.p2.pins.welfare.lbl, 'Phòng Khám Tư');
+  assert.equal(s2ProgCheck.p2.signs.welfare, false);
+
+  assert.equal(s2ProgCheck.p3.pins.study.lbl, 'Cafe VIP 90k');
+  assert.equal(s2ProgCheck.p3.pins.study.priv, true);
+  assert.equal(s2ProgCheck.p3.signs.study, true);
+  assert.equal(s2ProgCheck.p3.pins.welfare.lbl, 'Viện Phí Cao');
+  assert.equal(s2ProgCheck.p3.signs.welfare, true);
+
+  assert.ok(s2ProgCheck.alignment.transitDist < 60, `transit pin must align above parking lot (<60px), got ${s2ProgCheck.alignment.transitDist}`);
+  assert.equal(s2ProgCheck.alignment.transitSouthOfRoundabout, true, 'transit pin must remain south of central roundabout');
+  assert.ok(s2ProgCheck.alignment.studyDist < 60, `study pin must align above cafe (<60px), got ${s2ProgCheck.alignment.studyDist}`);
+
   await evaluate(`(() => {
     window.__campusApp.enterStage(2, false);
     const { scene3d, gameState } = window.__campusApp;
@@ -238,6 +355,7 @@ try {
     scene3d.targetOrbit.radius = 35;
     scene3d.update(gameState, 0.05);
   })()`);
+  await evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
   await sleep(250);
 
   const s2Check = await evaluate(`(() => {
@@ -810,6 +928,7 @@ try {
     scene3d.curOrbit.target.copy(scene3d.defaultOrbit.target);
     scene3d.update(gameState, 0.016);
   })()`);
+  await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
   await sleep(120);
 
   const pinRectBefore = await evaluate(`(() => {
