@@ -1,0 +1,12 @@
+01/12/2026 — Cải tiến luồng lựa chọn chính sách ở Chặng 3
+
+- Cập nhật 18 phương án quy hoạch và 6 phương án xử lý tình huống. Trước khi xác nhận, mỗi phương án hiện tên trung lập, nội dung chính sách và tác động ngân sách. Các thẻ dùng cùng kiểu hiển thị.
+- Chỉ áp dụng chính sách khi bấm «Xác nhận lựa chọn». Bảng kết quả hiện ngân sách, kinh tế và đời sống sinh viên trước và sau, tên mô hình kinh tế và tác động phát sinh.
+- Thêm câu hỏi tự giải thích và hai nút «Xem giải thích», «Tiếp tục». Tình huống phát sinh chỉ mở sau khi người chơi xem kết quả quy hoạch và bấm «Tiếp tục».
+- Cập nhật hướng dẫn thuyết trình và thêm kiểm tra hồi quy cho luồng lựa chọn trong verify_3d_browser.mjs.
+
+Kiểm thử
+- verify_state.mjs chạy qua.
+- Chơi hết 6 khu và 3 tình huống trên Chrome. Lựa chọn KTX công kết hợp nhà trọ tư nhân cho kết quả −18 triệu ngân sách, +8 kinh tế và +15 đời sống từ trạng thái đầu chặng.
+- Lộ trình Kiểu mẫu kết thúc với 13 triệu còn lại, kinh tế 100/100, đời sống 100/100, đủ 5/5 đặc trưng và 4/4 giới hạn sát sàn.
+- Bộ kiểm thử WebGL tự động chưa chạy được vì Edge headless không kết nối được.

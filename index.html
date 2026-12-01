@@ -123,13 +123,14 @@
       <div class="drawer-title-wrap">
         <span id="drawer-icon" class="drawer-icon">🏠</span>
         <div>
-          <h2 id="drawer-title" class="drawer-title">Khu Nhà Trọ &amp; KTX</h2>
-          <p id="drawer-current" class="drawer-current">Hiện tại: Tư nhân thả nổi</p>
+          <h2 id="drawer-title" class="drawer-title" tabindex="-1">Khu Nhà Trọ &amp; KTX</h2>
+          <p id="drawer-current" class="drawer-current"></p>
         </div>
       </div>
       <button type="button" id="btn-close-drawer" class="glass-icon-btn" aria-label="Đóng bảng chọn khu đất">✕</button>
     </div>
     <div id="drawer-options" class="drawer-options"></div>
+    <div id="drawer-actions" class="policy-actions"></div>
   </section>
 
   <!-- Màn hình 1: Thẻ chào mừng nổi trên nền Làng ĐH 3D đang xoay -->
@@ -174,13 +175,14 @@
     </div>
   </div>
 
-  <!-- Hộp thoại Tình huống Sinh viên Thực tế (Chặng 3) -->
+  <!-- Hộp thoại chọn cách xử lý tình huống và xem kết quả chính sách (Chặng 3) -->
   <div id="event-modal" class="center-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
     <div class="glass-modal event-card">
       <span id="event-badge" class="badge-pill badge-amber">TÌNH HUỐNG THỰC TẾ</span>
-      <h2 id="event-modal-title" class="modal-h2">Cò trọ thổi giá!</h2>
+      <h2 id="event-modal-title" class="modal-h2" tabindex="-1">Cò trọ thổi giá!</h2>
       <p id="event-modal-prompt" class="modal-desc"></p>
       <div id="event-choices" class="event-choices"></div>
+      <div id="event-actions" class="policy-actions"></div>
     </div>
   </div>
 

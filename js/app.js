@@ -74,6 +74,7 @@ const el = {
   drawerTitle: document.getElementById('drawer-title'),
   drawerCurrent: document.getElementById('drawer-current'),
   drawerOptions: document.getElementById('drawer-options'),
+  drawerActions: document.getElementById('drawer-actions'),
   btnCloseDrawer: document.getElementById('btn-close-drawer'),
 
   introOverlay: document.getElementById('intro-overlay'),
@@ -94,6 +95,7 @@ const el = {
   eventModalTitle: document.getElementById('event-modal-title'),
   eventModalPrompt: document.getElementById('event-modal-prompt'),
   eventChoices: document.getElementById('event-choices'),
+  eventActions: document.getElementById('event-actions'),
 
   summaryOverlay: document.getElementById('summary-overlay'),
   peekControls: document.getElementById('peek-controls'),
@@ -376,7 +378,7 @@ function isPeek3dActive() {
 }
 
 function handleLotClick(lotId) {
-  const canInspectPlay = mode === 'play' && stageModalKind === null && !gameState.pendingEvent;
+  const canInspectPlay = canInspectCampus();
   const canPeek = isPeek3dActive();
   if (!canInspectPlay && !canPeek) return;
 
@@ -443,7 +445,7 @@ function handleLotClick(lotId) {
 
 function handleLandmarkClick(lm) {
   if (!lm) return;
-  const canInspectPlay = mode === 'play' && stageModalKind === null && !gameState.pendingEvent;
+  const canInspectPlay = canInspectCampus();
   const canPeek = isPeek3dActive();
   if (!canInspectPlay && !canPeek) return;
 
@@ -462,7 +464,7 @@ function handleLandmarkClick(lm) {
 }
 
 function handleGroundClick() {
-  const canInspectPlay = mode === 'play' && stageModalKind === null && !gameState.pendingEvent;
+  const canInspectPlay = canInspectCampus();
   const canPeek = isPeek3dActive();
   if (!canInspectPlay && !canPeek) return;
 
@@ -475,125 +477,225 @@ function handleGroundClick() {
   }
 }
 
+function canInspectCampus() {
+  return mode === 'play' && stageModalKind === null && !gameState.pendingEvent &&
+    el.eventModal.classList.contains('hidden');
+}
+
+const policyPrediction = 'Theo bạn, chính sách này sẽ tác động như thế nào đến nền kinh tế và đời sống sinh viên?';
+const policyReflection = 'Tại sao quyết định của bạn lại dẫn đến những kết quả này? Hãy thử giải thích bằng kiến thức và lập luận của chính mình.';
+
+function signedChange(amount) {
+  return amount > 0 ? `+${amount}` : String(amount);
+}
+
+function renderPolicyOptions(container, options, onConfirm) {
+  container.replaceChildren();
+  const confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = 'btn-solid btn-outline policy-confirm';
+  confirm.textContent = 'Xác nhận lựa chọn';
+  confirm.disabled = true;
+
+  let selection = null;
+  let selectedButton = null;
+  for (const { key, option, budget, afford, dataAttribute, prefix } of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'opt-card';
+    button.disabled = !afford.ok;
+    button.setAttribute(dataAttribute, key);
+    button.setAttribute('aria-pressed', 'false');
+
+    const title = document.createElement('span');
+    title.className = 'opt-label';
+    title.textContent = `Phương án ${prefix} — ${option.label}`;
+    const description = document.createElement('span');
+    description.className = 'opt-desc';
+    description.textContent = option.policy;
+    const cost = document.createElement('span');
+    cost.className = 'opt-cost';
+    const shortage = afford.ok ? '' : ` · Thiếu ${afford.needed} triệu`;
+    cost.textContent = `Ngân sách: ${signedChange(budget)} triệu${shortage}`;
+    button.append(title, description, cost);
+
+    button.addEventListener('click', () => {
+      selectedButton?.setAttribute('aria-pressed', 'false');
+      selectedButton = button;
+      selectedButton.setAttribute('aria-pressed', 'true');
+      selection = key;
+      confirm.disabled = false;
+    });
+    container.appendChild(button);
+  }
+
+  confirm.addEventListener('click', () => {
+    if (selection === null || confirm.disabled) return;
+    confirm.disabled = true;
+    if (!onConfirm(selection)) confirm.disabled = false;
+  });
+  return confirm;
+}
+
+function capturePolicyState() {
+  return {
+    metrics: { ...gameState.metrics },
+    limits: gameState.getCapitalismLimitsReport().items,
+    unlocked: new Set(gameState.getUnlockedList())
+  };
+}
+
+function showPolicyResult(option, before, onContinue, previousLabel = '') {
+  const after = capturePolicyState();
+  heldNavKeys.clear();
+  el.eventModal.classList.add('policy-result-open');
+  el.eventBadge.textContent = option.badge;
+  el.eventModalTitle.textContent = option.label;
+  el.eventModalPrompt.classList.add('hidden');
+  el.eventChoices.replaceChildren();
+
+  const metrics = document.createElement('dl');
+  metrics.className = 'policy-metrics';
+  for (const [key, label, unit] of [
+    ['budget', 'Ngân sách', ' triệu'],
+    ['economy', 'Kinh tế', ''],
+    ['studentLife', 'Đời sống sinh viên', '']
+  ]) {
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    term.textContent = label;
+    const value = document.createElement('dd');
+    const from = Math.round(before.metrics[key]);
+    const to = Math.round(after.metrics[key]);
+    value.textContent = `${from} → ${to}${unit} (${signedChange(to - from)}${unit})`;
+    row.append(term, value);
+    metrics.appendChild(row);
+  }
+  el.eventChoices.appendChild(metrics);
+
+  const effects = [];
+  if (previousLabel && previousLabel !== option.label) effects.push(`Thay chính sách: ${previousLabel}.`);
+  for (const characteristic of CHARACTERISTICS) {
+    const had = before.unlocked.has(characteristic.id);
+    const has = after.unlocked.has(characteristic.id);
+    if (had !== has) {
+      effects.push(`${has ? 'Mở khóa đặc trưng' : 'Đặc trưng không còn được mở khóa'}: ${characteristic.name}.`);
+    }
+  }
+  for (const [index, item] of after.limits.entries()) {
+    const from = before.limits[index].current;
+    if (item.current !== from) effects.push(`${item.limitTitle}: ${from}% → ${item.current}%.`);
+  }
+  if (effects.length > 0) {
+    const list = document.createElement('ul');
+    list.className = 'policy-effects';
+    for (const text of effects) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      list.appendChild(item);
+    }
+    el.eventChoices.appendChild(list);
+  }
+
+  const reflection = document.createElement('p');
+  reflection.className = 'policy-prediction';
+  reflection.textContent = policyReflection;
+
+  const explanation = document.createElement('p');
+  explanation.className = 'policy-explanation hidden';
+  explanation.id = 'policy-explanation';
+  explanation.textContent = option.explanation;
+
+  const explain = document.createElement('button');
+  explain.type = 'button';
+  explain.className = 'btn-solid btn-outline';
+  explain.textContent = 'Xem giải thích';
+  explain.setAttribute('aria-controls', explanation.id);
+  explain.setAttribute('aria-expanded', 'false');
+  explain.addEventListener('click', () => {
+    const showing = !explanation.classList.toggle('hidden');
+    explain.textContent = showing ? 'Ẩn giải thích' : 'Xem giải thích';
+    explain.setAttribute('aria-expanded', String(showing));
+    if (showing) explanation.scrollIntoView({ block: 'nearest' });
+  });
+
+  const proceed = document.createElement('button');
+  proceed.type = 'button';
+  proceed.className = 'btn-solid btn-emerald policy-continue';
+  proceed.textContent = 'Tiếp tục';
+  proceed.addEventListener('click', () => {
+    el.eventModal.classList.add('hidden');
+    el.eventModal.classList.remove('policy-result-open');
+    syncBackgroundInert();
+    onContinue();
+  }, { once: true });
+
+  el.eventActions.replaceChildren(explain, proceed);
+  el.eventChoices.append(reflection, explanation);
+  el.eventModal.classList.remove('hidden');
+  syncBackgroundInert();
+  el.eventChoices.scrollTop = 0;
+  el.eventModalTitle.focus({ preventScroll: true });
+}
+
 function renderLotDrawer() {
-  const lot = LOTS.find((l) => l.id === selectedLotId);
+  const lot = LOTS.find((entry) => entry.id === selectedLotId);
   if (!lot) return;
 
   el.drawerIcon.textContent = lot.icon;
   el.drawerTitle.textContent = lot.name;
+  el.drawerCurrent.textContent = policyPrediction;
 
-  const pickedVariant = gameState.lotChoices[lot.id];
-  if (pickedVariant) {
-    el.drawerCurrent.textContent = `Đã chọn: ${lot.choices[pickedVariant].badge}`;
-  } else {
-    el.drawerCurrent.textContent = 'Hiện trạng Chặng 2: Tư nhân thả nổi (chạm chọn bên dưới)';
-  }
-
-  el.drawerOptions.innerHTML = '';
-  for (const key of ['xhcn', 'state', 'private']) {
-    const opt = lot.choices[key];
-    const afford = gameState.canAffordLotChoice(lot.id, key);
-    const isPicked = pickedVariant === key;
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `opt-card opt-${key}${isPicked ? ' is-picked' : ''}`;
-    btn.disabled = !afford.ok;
-    btn.setAttribute('data-choice-variant', key);
-
-    const costText =
-      opt.cost < 0 ? `Thu +${Math.abs(opt.cost)}tr` : opt.cost === 0 ? '0tr' : `Chi -${opt.cost}tr`;
-    const costCls = opt.cost <= 0 ? 'cost-gain' : 'cost-spend';
-
-    btn.innerHTML = `
-      <div class="opt-top">
-        <span class="opt-badge">${opt.badge}${isPicked ? ' · ĐANG CHỌN' : ''}</span>
-        <span class="opt-cost ${costCls}">${costText}</span>
-      </div>
-      <div class="opt-label">${opt.label}</div>
-      ${opt.limitTag ? `<div class="opt-limit-tag">${opt.limitTag}</div>` : ''}
-      <div class="opt-desc">${
-        afford.ok ? opt.desc : `⚠️ Thiếu ${afford.needed}tr Quỹ — Hãy mở [💼 Việc Làm] để có nguồn thuế!`
-      }</div>
-    `;
-
-    btn.addEventListener('click', () => {
-      audio.ensureContext();
-      const prevMetrics = {
-        budget: Math.round(gameState.metrics.budget),
-        economy: Math.round(gameState.metrics.economy),
-        studentLife: Math.round(gameState.metrics.studentLife)
-      };
-      const prevUnlocked = new Set(gameState.getUnlockedList());
-      const wasComplete = gameState.isStage3Complete();
-
-      const res = gameState.applyLotChoice(lot.id, key);
-      if (!res.ok) {
-        audio.playLocked();
-        return;
-      }
-
-      const nextUnlocked = gameState.getUnlockedList();
-      const newlyUnlockedId = nextUnlocked.find((id) => !prevUnlocked.has(id));
-      audio.playBuild(key);
-      if (newlyUnlockedId) {
-        audio.playUnlockCharacteristic();
-      }
-
-      scene3d.syncWithGameState(gameState, lot.id);
-      const hasEvent = Boolean(gameState.pendingEvent);
-      closeDrawer({ holdCameraMs: hasEvent ? 0 : 2100 });
-      updateHud({ animateDelta: true });
-
-      // Pulse upgraded pin & quick-lot chip
-      if (pinRefs[lot.id]) {
-        pinRefs[lot.id].justBuiltUntil = performance.now() + 1200;
-      }
-      triggerCssAnim(chipRefs[lot.id], 'chip-just-built');
-      if (newlyUnlockedId) {
-        triggerCssAnim(el.s3CharsCount, 'pill-pop');
-      }
-
-      // Build floating 3D stat popups directly above the newly constructed lot!
-      const floatItems = [];
-      const dB = Math.round(gameState.metrics.budget) - prevMetrics.budget;
-      const dE = Math.round(gameState.metrics.economy) - prevMetrics.economy;
-      const dL = Math.round(gameState.metrics.studentLife) - prevMetrics.studentLife;
-      if (dB !== 0) {
-        floatItems.push({ text: `💰 ${dB > 0 ? '+' : ''}${dB}tr Quỹ`, tone: dB > 0 ? 'gain' : 'spend' });
-      }
-      if (dE !== 0) {
-        floatItems.push({ text: `📈 Kinh tế ${dE > 0 ? '+' : ''}${dE}`, tone: dE > 0 ? 'econ' : 'warn' });
-      }
-      if (dL !== 0) {
-        floatItems.push({ text: `😊 Đời sống ${dL > 0 ? '+' : ''}${dL}`, tone: dL > 0 ? 'life' : 'warn' });
-      }
-      if (newlyUnlockedId) {
-        const chMeta = CHARACTERISTICS.find((c) => c.id === newlyUnlockedId);
-        if (chMeta) {
-          floatItems.push({
-            text: `✨ Mở khóa Đặc trưng ${chMeta.shortName}!`,
-            tone: 'unlock'
-          });
-        }
-      }
-      spawnWorldFloater(lot.pos.x, 2.4, lot.pos.z, floatItems);
-
-      if (!wasComplete && gameState.isStage3Complete()) {
-        scene3d.triggerCampusCelebration();
-      }
-
-      showToast(res.insight, 6500);
-      if (hasEvent) {
-        openEventModal(gameState.pendingEvent);
-      }
-    });
-
-    el.drawerOptions.appendChild(btn);
-  }
+  const currentCost = lot.choices[gameState.lotChoices[lot.id]]?.cost ?? 0;
+  const options = ['xhcn', 'state', 'private'].map((key, index) => ({
+    key,
+    option: lot.choices[key],
+    budget: currentCost - lot.choices[key].cost,
+    afford: gameState.canAffordLotChoice(lot.id, key),
+    dataAttribute: 'data-choice-variant',
+    prefix: index + 1
+  }));
+  el.drawerActions.replaceChildren(renderPolicyOptions(el.drawerOptions, options, (key) => applyLotPolicy(lot, key)));
 
   el.lotDrawer.classList.remove('hidden');
+  el.drawerOptions.scrollTop = 0;
   triggerCssAnim(el.lotDrawer, 'drawer-open');
+  el.drawerTitle.focus({ preventScroll: true });
+}
+
+function applyLotPolicy(lot, key) {
+  audio.ensureContext();
+  const before = capturePolicyState();
+  const previousLabel = lot.choices[gameState.lotChoices[lot.id]]?.label;
+  const wasComplete = gameState.isStage3Complete();
+  const res = gameState.applyLotChoice(lot.id, key);
+  if (!res.ok) {
+    audio.playLocked();
+    return false;
+  }
+
+  audio.playBuild(key);
+  const newlyUnlocked = gameState.getUnlockedList().some((id) => !before.unlocked.has(id));
+  if (newlyUnlocked) {
+    audio.playUnlockCharacteristic();
+    triggerCssAnim(el.s3CharsCount, 'pill-pop');
+  }
+  scene3d.syncWithGameState(gameState, lot.id);
+  if (pinRefs[lot.id]) pinRefs[lot.id].justBuiltUntil = performance.now() + 1200;
+  triggerCssAnim(chipRefs[lot.id], 'chip-just-built');
+  el.lotDrawer.classList.add('hidden');
+  updateHud({ animateDelta: true });
+  if (!wasComplete && gameState.isStage3Complete()) scene3d.triggerCampusCelebration();
+
+  showPolicyResult(lot.choices[key], before, () => {
+    if (gameState.pendingEvent) {
+      openEventModal(gameState.pendingEvent);
+    } else {
+      closeDrawer({ holdCameraMs: 2100 });
+      (gameState.isStage3Complete() ? el.btnFinishS3 : chipRefs[lot.id])?.focus();
+    }
+  }, previousLabel);
+  return true;
 }
 
 function syncBackgroundInert() {
@@ -618,63 +720,53 @@ function syncBackgroundInert() {
 function openEventModal(ev) {
   audio.playAlert();
   closeDrawer();
-  el.eventBadge.textContent = ev.badge;
+  el.eventModal.classList.remove('policy-result-open');
+  el.eventBadge.textContent = `TÌNH HUỐNG #${ev.number}`;
   el.eventModalTitle.textContent = ev.title;
   el.eventModalPrompt.textContent = ev.prompt;
-  el.eventChoices.innerHTML = '';
-
-  let firstEnabledBtn = null;
-  for (const side of ['A', 'B']) {
-    const opt = side === 'B' ? ev.optionB : ev.optionA;
-    const afford = gameState.canAffordEventChoice(ev.id, side);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `opt-card ${side === 'B' ? 'opt-xhcn' : 'opt-private'}`;
-    btn.disabled = !afford.ok;
-    btn.setAttribute('data-event-side', side);
-    btn.innerHTML = `
-      <div class="opt-top">
-        <span class="opt-badge">Phương án ${side}</span>
-        <span class="opt-cost ${opt.budgetDelta >= 0 ? 'cost-gain' : 'cost-spend'}">${
-          opt.budgetDelta >= 0 ? `+${opt.budgetDelta}tr` : `${opt.budgetDelta}tr`
-        }</span>
-      </div>
-      <div class="opt-label">${opt.label}</div>
-      <div class="opt-desc">${
-        afford.ok
-          ? opt.summary
-          : `⚠️ Thiếu ${afford.needed}tr Quỹ — Không đủ ngân sách thực hiện phương án này! Hãy chọn phương án còn lại.`
-      }</div>
-    `;
-    btn.addEventListener('click', () => {
-      audio.ensureContext();
-      const wasComplete = gameState.isStage3Complete();
-      const res = gameState.chooseEvent(ev.id, side);
-      if (!res.ok) {
-        audio.playLocked();
-        return;
-      }
-      audio.playBuild(side === 'B' ? 'xhcn' : 'private');
-      el.eventModal.classList.add('hidden');
-      syncBackgroundInert();
-      updateHud({ animateDelta: true });
-      scene3d.triggerUpgradeFx(0, 0, side === 'B' ? 'xhcn' : 'private', {
-        maxRadius: 5.8,
-        beamHeight: 5.5,
-        duration: 0.85
-      });
-      if (!wasComplete && gameState.isStage3Complete()) {
-        scene3d.triggerCampusCelebration();
-      }
-      showToast(`✅ Đã chốt: **${opt.shortTag}**`, 5200);
-    });
-    if (afford.ok && !firstEnabledBtn) firstEnabledBtn = btn;
-    el.eventChoices.appendChild(btn);
-  }
+  el.eventModalPrompt.classList.remove('hidden');
+  const options = ['A', 'B'].map((key) => {
+    const option = key === 'B' ? ev.optionB : ev.optionA;
+    return {
+      key,
+      option,
+      budget: option.budgetDelta,
+      afford: gameState.canAffordEventChoice(ev.id, key),
+      dataAttribute: 'data-event-side',
+      prefix: key
+    };
+  });
+  el.eventActions.replaceChildren(renderPolicyOptions(el.eventChoices, options, (key) => applyEventPolicy(ev, key)));
+  const prediction = document.createElement('p');
+  prediction.className = 'policy-prediction';
+  prediction.textContent = policyPrediction;
+  el.eventChoices.prepend(prediction);
 
   el.eventModal.classList.remove('hidden');
   syncBackgroundInert();
-  firstEnabledBtn?.focus();
+  el.eventChoices.scrollTop = 0;
+  el.eventModalTitle.focus({ preventScroll: true });
+}
+
+function applyEventPolicy(ev, side) {
+  audio.ensureContext();
+  const before = capturePolicyState();
+  const wasComplete = gameState.isStage3Complete();
+  const res = gameState.chooseEvent(ev.id, side);
+  if (!res.ok) {
+    audio.playLocked();
+    return false;
+  }
+
+  const effectStyle = side === 'B' ? 'xhcn' : 'private';
+  audio.playBuild(effectStyle);
+  updateHud({ animateDelta: true });
+  scene3d.triggerUpgradeFx(0, 0, effectStyle, { maxRadius: 5.8, beamHeight: 5.5, duration: 0.85 });
+  if (!wasComplete && gameState.isStage3Complete()) scene3d.triggerCampusCelebration();
+  showPolicyResult(res.chosen, before, () => {
+    (gameState.isStage3Complete() ? el.btnFinishS3 : el.s3LotChips.querySelector('button'))?.focus();
+  });
+  return true;
 }
 
 function openStageModal(kind) {
@@ -1499,6 +1591,7 @@ el.btnNextS3.addEventListener('click', () => {
 });
 
 el.btnFinishS3.addEventListener('click', () => {
+  if (!gameState.isStage3Complete() || !canInspectCampus()) return;
   audio.ensureContext();
   showSummaryScreen(false);
 });
@@ -1593,6 +1686,7 @@ document.addEventListener('keyup', (ev) => {
 });
 
 document.addEventListener('keydown', (ev) => {
+  if (!el.eventModal.classList.contains('hidden')) return;
   if (ev.key === 'Escape') {
     heldNavKeys.clear();
     if (!el.reviewModal.classList.contains('hidden')) {
@@ -1642,7 +1736,6 @@ document.addEventListener('keydown', (ev) => {
   const modalOpen =
     mode === 'intro' ||
     !el.stageModal.classList.contains('hidden') ||
-    !el.eventModal.classList.contains('hidden') ||
     !el.reviewModal.classList.contains('hidden') ||
     !el.summaryOverlay.classList.contains('hidden');
   const k = ev.key.toLowerCase();

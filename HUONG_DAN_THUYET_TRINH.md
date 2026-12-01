@@ -56,16 +56,14 @@
 ### Bước 3 · Chặng 3: Quy hoạch Làng ĐH Định hướng XHCN (1.5 – 2 phút · Gắn Mục 5.1.2 Ý 3 & 5.1.3)
 > **⭐ Mẹo vàng để không bị thiếu Quỹ Ngân Sách:** Luôn mở **`💼 Hub Khởi Nghiệp`** ĐẦU TIÊN để thu **`+35tr` tiền thuế**, lấy vốn tái đầu tư cho 5 khu còn lại!
 
-- **Thao tác gợi ý theo thứ tự nhanh & đẹp nhất:**
-  1. Click **`💼 Hub Khởi Nghiệp`** → chọn phương án màu xanh **Định hướng XHCN** (`+35tr Quỹ`) → *mở Đặc trưng 1 (Mục tiêu).*
-  2. Click **`🏠 KTX & Trọ`** → chọn **Định hướng XHCN** (*KTX Nhà nước chủ đạo + trọ tư nhân minh bạch*) → *mở Đặc trưng 2 (Sở hữu · Điều 51 Hiến pháp).*
-  3. Click **`🍜 Chợ Đêm Ẩm Thực`** → chọn **Định hướng XHCN** (*tự do mở quán + chuẩn ATTP*) → *mở Đặc trưng 3 (Quản lý).*
-     - Lúc này **Tình huống #1 (Cò trọ & Giá leo thang)** bật lên → chọn **Phương án B** (*Công khai nguồn cung & KTX hỗ trợ*).
-  4. Click **`🚌 Buýt & Metro`** → chọn **Định hướng XHCN** → **cả Ga Metro Số 1 + đoàn tàu 5 toa + xe buýt xanh 3.000đ xuất hiện đồng loạt!** → *mở Đặc trưng 5 (Công bằng).*
-  5. Click **`📚 NVH Sinh Viên`** → chọn **Định hướng XHCN** (*Thư viện Mở Wi-Fi miễn phí*) → *mở Đặc trưng 4 (Phân phối).*
-     - **Tình huống #3 (Lợi ích nhóm)** bật lên (*xin chỉ định thầu KTX công & bôi trơn nới chuẩn môi trường*):
-       - **Lời khuyên thuyết trình:** Hãy chỉ cho cả lớp thấy phương án A (*Làm ngơ*) sẽ làm **cả 4 giới hạn CNTB vọt tăng +15%**, còn **Phương án B** (*Đấu thầu công khai, kiểm toán & dân giám sát*) mới giữ được kỷ cương thể chế!
-  6. Click **`🎓 Y Tế & Học Bổng`** → chọn **Định hướng XHCN** → xử lý nốt **Tình huống #2 (Đổi mới công nghệ)** bằng **Phương án B** (*Đào tạo kỹ năng & học bổng*).
+- Mỗi lượt, cho lớp dự đoán tác động rồi bấm **Xác nhận lựa chọn**. Sau khi xem kết quả, bấm **Xem giải thích** để đối chiếu với lập luận của lớp hoặc **Tiếp tục** để chuyển sang lượt sau.
+- **Lộ trình demo Kiểu mẫu:**
+  1. **Hub Khởi Nghiệp** → **Hub khởi nghiệp và hợp tác doanh nghiệp** (`+35tr Quỹ`).
+  2. **KTX & Trọ** → **KTX công kết hợp nhà trọ tư nhân**.
+  3. **Chợ Đêm Ẩm Thực** → **Quán ăn hoạt động theo tiêu chuẩn chung**. Sau kết quả, **Tiếp tục** để mở tình huống #1 và chọn **Công khai nguồn cung và hỗ trợ suất KTX**.
+  4. **Buýt & Metro** → **Xe buýt trợ giá và kết nối Metro**. Ga Metro Số 1, đoàn tàu và xe buýt 3.000đ xuất hiện sau khi xác nhận.
+  5. **NVH Sinh Viên** → **Thư viện mở và khu cà phê sinh viên**. Sau kết quả, **Tiếp tục** để mở tình huống #3 và chọn **Đấu thầu và giám sát công khai**.
+  6. **Y Tế & Học Bổng** → **Học bổng, y tế KTX và đào tạo kỹ năng**. Sau kết quả, **Tiếp tục** để mở tình huống #2 và chọn **Phối hợp đào tạo kỹ năng và cấp học bổng**.
   7. Pháo hoa 3D bắn mừng hoàn thành → bấm **`🎉 Hoàn tất · Xem Tổng Kết Chương 5 →`**.
 
 ---
@@ -88,7 +86,7 @@ Nếu thời lượng thuyết trình gấp, bạn không cần chơi lại từ
 ---
 
 ## 4. Xử lý nhanh vài tình huống hay gặp trên lớp
-- **Lỡ tiêu hết Quỹ tiền ở Chặng 3 (bị khóa nút xây):** Bấm vào **`💼 Hub Khởi Nghiệp`** và chọn **Định hướng XHCN** để thu ngay `+35tr`, hoặc bấm **`↻ Quy hoạch lại Chặng 3`** trong Tổng kết.
+- **Lỡ tiêu hết quỹ ở Chặng 3:** Mở **Hub Khởi Nghiệp** và kiểm tra khoản thu khi chuyển sang **Hub khởi nghiệp và hợp tác doanh nghiệp**. Ở màn Tổng kết, có thể dùng **Quy hoạch lại Chặng 3** để bắt đầu lại.
 - **Xoay bản đồ bị lệch hoặc zoom quá sát:** Chạm vào khoảng nền cỏ/mặt đường trống, bấm nút **`🎥`** góc trên phải, hoặc nhấn phím **`R`** / **`Esc`** để camera tự quay về góc toàn cảnh chuẩn.
 - **Muốn xem lại lý thuyết khi thầy/cô hỏi vặn:** Bấm nút **`📖 Ôn nhanh Chương 5`** trong màn Tổng kết — có đủ mốc Đổi mới `1986 → 2001`, 3 luận điểm `5.1.2`, 5 đặc trưng `5.1.3` và bảng đối chiếu `Giới hạn CNTB – Giải pháp XHCN`.
 - **Máy chiếu/trình duyệt cũ tắt 3D (WebGL):** Game vẫn tự chuyển sang nền 2D để bạn bấm nút điều khiển, chọn tình huống, bỏ phiếu và xem bảng Tổng kết bình thường không bị treo trang.
